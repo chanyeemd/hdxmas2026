@@ -164,27 +164,28 @@
   <!-- ===================================================================== -->
   <header class="border-b-2 border-rule bg-newsprint">
     <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-5">
-      <!-- 報紙眉標資訊列 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5 font-mono text-[11px] tracking-widest text-muted">
-        <div class="flex items-center gap-2.5">
+      <!-- 報紙眉標資訊列 (手機版精簡隱藏右側資訊，保持絕對單行) -->
+      <div class="flex items-center justify-between gap-2 border-b border-rule pb-2.5 font-mono text-[11px] tracking-widest text-muted whitespace-nowrap">
+        <div class="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
           <span class="font-jp font-bold text-ink">ホテルデイプラス</span>
           <span>·</span>
           <span class="text-vermilion font-bold">SPECIAL EDITION</span>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-3 whitespace-nowrap">
           <span>VOL. 2026 WINTER</span>
-          <span class="hidden sm:inline">|</span>
-          <span class="hidden sm:inline">PHOTOGRAPHY &amp; STYLE CONTEST</span>
+          <span>|</span>
+          <span>PHOTOGRAPHY &amp; STYLE CONTEST</span>
         </div>
       </div>
 
       <!-- 主標題與右側動態主按鈕區 -->
-      <div class="py-5 sm:py-6 flex flex-col md:flex-row md:items-end justify-between gap-5">
-        <div onclick="navigateToPage('LANDING')" class="cursor-pointer group" title="點擊返回活動說明主頁">
-          <p class="font-jp text-xs sm:text-sm tracking-[0.28em] text-muted mb-1.5">
+      <div class="py-5 sm:py-6 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-5">
+        <div onclick="navigateToPage('LANDING')" class="cursor-pointer group min-w-0" title="點擊返回活動說明主頁">
+          <p class="font-jp text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.28em] text-muted mb-1.5 whitespace-nowrap">
             ホテルデイプラス 歳末冬日旅拍特集
           </p>
-          <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink leading-tight group-hover:text-vermilion transition-colors">
+          <h1 style="font-size: clamp(1.32rem, 5.4vw, 2.85rem);"
+            class="font-serif font-bold tracking-tight text-ink leading-tight whitespace-nowrap group-hover:text-vermilion transition-colors">
             風格旅模｜歲末冬日人氣票選
           </h1>
         </div>
@@ -195,7 +196,7 @@
 
       <!-- 報紙刊頭底線資訊列 (移除 01/02 按鈕，左側乾淨留白) -->
       <div class="border-t border-rule pt-3 flex items-center justify-end text-xs sm:text-sm">
-        <div id="navStageStatusText" class="font-mono text-[11px] text-muted">
+        <div id="navStageStatusText" class="font-mono text-[11px] text-muted whitespace-nowrap">
           STAGE 01 · 12/01 — 01/04 徵件進行中
         </div>
       </div>
@@ -211,15 +212,17 @@
       <!-- 1. 3 頁式垂直上下滑動 Banner 區塊 (1200 × 600 px · 2:1 比例) -->
       <section aria-label="活動主視覺與說明輪播" class="border-2 border-rule bg-white relative shadow-[6px_6px_0px_#1A1A1A]">
         
-        <!-- 報紙刊頭附錄標記列 -->
-        <div class="border-b border-rule bg-newsprint px-4 py-2 flex items-center justify-between font-mono text-[11px]">
-          <div class="flex items-center gap-2">
-            <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold">SPECIAL ISSUE</span>
-            <span class="text-ink font-bold tracking-wider">1200 × 600 · 活動主視覺與賽制說明</span>
+        <!-- 報紙刊頭附錄標記列 (全面單行化，防止手機版折行) -->
+        <div class="border-b border-rule bg-newsprint px-3 sm:px-4 py-2 flex items-center justify-between gap-2 font-mono text-[11px] whitespace-nowrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold shrink-0 whitespace-nowrap">SPECIAL ISSUE</span>
+            <span class="text-ink font-bold tracking-wider truncate">
+              <span class="hidden sm:inline">1200 × 600 · </span>活動主視覺與賽制說明
+            </span>
           </div>
-          <div class="flex items-center gap-2 text-muted">
-            <span class="hidden sm:inline">上下滑動或點擊右側圓點切換</span>
-            <span id="bannerSlideCounterTop" class="font-bold text-ink">PAGE 01 / 03</span>
+          <div class="flex items-center gap-2 text-muted shrink-0 whitespace-nowrap">
+            <span class="hidden md:inline">上下滑動或點擊右側圓點切換</span>
+            <span id="bannerSlideCounterTop" class="font-bold text-ink whitespace-nowrap">PAGE 01 / 03</span>
           </div>
         </div>
 
@@ -243,9 +246,9 @@
       <section class="border-2 border-rule bg-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider">CURRENT PHASE · 12/01 — 01/04</span>
-            <span class="text-muted">|</span>
-            <span id="heroPrizeBadge" class="bg-vermilion/10 text-vermilion font-serif font-bold px-2 py-0.5">
+            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider whitespace-nowrap">CURRENT PHASE · 12/01 — 01/04</span>
+            <span class="hidden sm:inline text-muted">|</span>
+            <span id="heroPrizeBadge" class="bg-vermilion/10 text-vermilion font-serif font-bold px-2 py-0.5 whitespace-nowrap">
               人氣第一名招待平日住宿一晚
             </span>
           </div>
@@ -258,7 +261,7 @@
         </div>
 
         <button id="heroPrimaryCta" onclick="navigateToPage('ACTION')"
-          class="shrink-0 py-4 px-8 bg-ink text-newsprint font-serif text-base font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer text-center">
+          class="shrink-0 py-4 px-8 bg-ink text-newsprint font-serif text-base font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer text-center whitespace-nowrap">
           前往作品投稿 →
         </button>
       </section>
@@ -388,7 +391,7 @@
 
                 <!-- 原地更換照片按鈕 -->
                 <label for="inputPhoto"
-                  class="shrink-0 border border-rule bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-newsprint transition-colors cursor-pointer">
+                  class="shrink-0 border border-rule bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-newsprint transition-colors cursor-pointer whitespace-nowrap">
                   更換照片
                 </label>
               </div>
@@ -401,7 +404,7 @@
                 <span>我確認此照片為本人原創拍攝，並同意於 01/05 審核通過後公開展示票選。</span>
               </label>
               <button type="submit"
-                class="shrink-0 bg-ink text-newsprint px-8 py-3.5 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer">
+                class="shrink-0 bg-ink text-newsprint px-8 py-3.5 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer whitespace-nowrap">
                 確認遞交投稿 →
               </button>
             </div>
@@ -436,19 +439,19 @@
               placeholder="搜尋編號 (如 001)、作品名或作者..."
               class="bg-white border border-rule/60 px-3 py-1.5 text-xs focus:outline-none focus:border-rule w-52 sm:w-60" />
 
-            <div class="flex items-center border border-rule font-mono text-xs">
-              <button id="sortNumberBtn" onclick="setGallerySort('number')" class="px-3 py-1.5 bg-ink text-newsprint cursor-pointer">編號順</button>
-              <button id="sortVotesBtn" onclick="setGallerySort('votes')" class="px-3 py-1.5 bg-newsprint text-ink hover:bg-newsprintDark cursor-pointer">人氣票數</button>
+            <div class="flex items-center border border-rule font-mono text-xs whitespace-nowrap">
+              <button id="sortNumberBtn" onclick="setGallerySort('number')" class="px-3 py-1.5 bg-ink text-newsprint cursor-pointer whitespace-nowrap">編號順</button>
+              <button id="sortVotesBtn" onclick="setGallerySort('votes')" class="px-3 py-1.5 bg-newsprint text-ink hover:bg-newsprintDark cursor-pointer whitespace-nowrap">人氣票數</button>
             </div>
           </div>
 
           <!-- 右側：Facebook 登入驗證 -->
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2.5 bg-white border border-rule px-3.5 py-1.5">
-              <span id="fbDot" class="w-2 h-2 rounded-full bg-muted"></span>
+              <span id="fbDot" class="w-2 h-2 rounded-full bg-muted shrink-0"></span>
               <span id="fbStatusLabel" class="text-xs text-muted">未登入（FB 驗證後可投 1 票）</span>
               <button id="fbLoginBtn" onclick="openFbModal()"
-                class="bg-fbBlue text-white font-bold text-xs px-3 py-1 hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer">
+                class="bg-fbBlue text-white font-bold text-xs px-3 py-1 hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap">
                 <span class="font-mono">f</span>
                 <span>登入驗證</span>
               </button>
@@ -1032,9 +1035,9 @@
         const phaseTag = activeStage === 'STAGE1' ? '12/01–01/04 徵件中' : '01/05–01/11 投票中';
         mastheadRight.innerHTML = `
           <button onclick="navigateToPage('ACTION')"
-            class="border border-rule bg-ink text-newsprint px-5 py-3 font-serif text-sm font-bold tracking-wider hover:bg-vermilion transition-colors cursor-pointer flex items-center gap-3">
-            <span class="font-mono text-[11px] text-newsprint/75">${phaseTag}</span>
-            <span>${ctaLabel}</span>
+            class="border border-rule bg-ink text-newsprint px-4 sm:px-5 py-2.5 sm:py-3 font-serif text-xs sm:text-sm font-bold tracking-wider hover:bg-vermilion transition-colors cursor-pointer inline-flex items-center justify-center gap-2.5 sm:gap-3 whitespace-nowrap">
+            <span class="font-mono text-[11px] text-newsprint/75 whitespace-nowrap">${phaseTag}</span>
+            <span class="whitespace-nowrap">${ctaLabel}</span>
           </button>
         `;
       } else {
@@ -1043,7 +1046,7 @@
 
         mastheadRight.innerHTML = `
           <button onclick="navigateToPage('LANDING')"
-            class="border border-rule bg-white text-ink px-4 py-2.5 font-serif text-xs sm:text-sm font-bold hover:bg-newsprintDark transition-colors cursor-pointer">
+            class="border border-rule bg-white text-ink px-4 py-2.5 font-serif text-xs sm:text-sm font-bold hover:bg-newsprintDark transition-colors cursor-pointer whitespace-nowrap">
             ← 返回活動說明主頁
           </button>
         `;
@@ -1252,13 +1255,13 @@
             </div>
 
             <!-- 卡片底部對齊操作列 -->
-            <div class="px-4 py-3 border-t border-ruleSoft bg-newsprint/40 flex items-center justify-between gap-2">
+            <div class="px-4 py-3 border-t border-ruleSoft bg-newsprint/40 flex items-center justify-between gap-2 whitespace-nowrap">
               <button onclick="openWorkLightbox(${item.id})"
-                class="font-serif text-xs font-bold text-vermilion hover:underline cursor-pointer">
+                class="font-serif text-xs font-bold text-vermilion hover:underline cursor-pointer whitespace-nowrap">
                 閱讀理念與投票 →
               </button>
               <button onclick="copyShareLink(${item.id})"
-                class="font-serif text-xs font-bold text-ink hover:bg-ink hover:text-newsprint border border-rule bg-white px-2.5 py-1 transition-colors cursor-pointer"
+                class="font-serif text-xs font-bold text-ink hover:bg-ink hover:text-newsprint border border-rule bg-white px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap"
                 title="複製此作品專屬拉票網址">
                 幫他拉票
               </button>
@@ -1405,7 +1408,7 @@
 
       document.getElementById('fbLoginBtn').innerHTML = `<span>切換帳號</span>`;
       document.getElementById('fbLoginBtn').className =
-        'border border-rule/40 bg-newsprint text-ink font-mono text-[11px] px-2.5 py-1 hover:bg-newsprintDark cursor-pointer';
+        'border border-rule/40 bg-newsprint text-ink font-mono text-[11px] px-2.5 py-1 hover:bg-newsprintDark cursor-pointer shrink-0 whitespace-nowrap';
 
       closeFbModal();
       syncLightboxVoteState();
