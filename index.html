@@ -1,4 +1,452 @@
-<!-- Toast 通知橫幅 -->
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>風格旅模｜歲末冬日人氣票選 — ホテルデイプラス</title>
+
+  <!-- LINE / Facebook 分享預覽 (OG Tags) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="承億文旅 Hotel Day+" />
+  <meta property="og:title" content="風格旅模｜歲末冬日人氣票選" />
+  <meta property="og:description" content="捕捉冬日旅途中的風格瞬間，投下關鍵一票支持心儀旅模，完成投票即抽平日住宿券。" />
+  <meta property="og:url" content="https://xmax2026.hotelday.com.tw/" />
+  <meta property="og:image" content="https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&family=Shippori+Mincho:wght@500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            newsprint: '#F6F4EF',
+            newsprintDark: '#ECE8DF',
+            ink: '#1A1A1A',
+            muted: '#635F58',
+            rule: '#222222',
+            ruleSoft: '#D4D0C5',
+            vermilion: '#C8321E',
+            vermilionDark: '#A12312',
+            fbBlue: '#1877F2',
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', '"Shippori Mincho"', 'serif'],
+            jp: ['"Shippori Mincho"', '"Noto Serif TC"', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F6F4EF;
+      color: #1A1A1A;
+      font-family: 'Noto Sans TC', sans-serif;
+      background-image: radial-gradient(rgba(26, 26, 26, 0.032) 1px, transparent 0);
+      background-size: 20px 20px;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F6F4EF; }
+    ::-webkit-scrollbar-thumb { background: #B5AFA3; }
+
+    @keyframes stampPress {
+      0% { opacity: 0; transform: scale(2.1) rotate(-14deg); }
+      65% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+    }
+    .animate-stamp { animation: stampPress 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .gallery-card:hover .gallery-photo { transform: scale(1.03); }
+    .gallery-photo { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .banner-snap-container {
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .banner-snap-container::-webkit-scrollbar { display: none; }
+    .banner-snap-slide { scroll-snap-align: start; scroll-snap-stop: always; }
+
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-vermilion selection:text-white">
+
+  <!-- 開發測試模擬列 -->
+  <div class="bg-ink text-newsprint border-b border-rule px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-mono text-[11px]">
+        <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold">PREVIEW SIMULATOR</span>
+        <span class="hidden md:inline text-newsprint/75">測試階段與頁面狀態：</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="simStage1Btn" type="button" onclick="setState({ stage: 'STAGE1' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
+          STAGE 01 投稿期 (12/01–01/04)
+        </button>
+        <button id="simStage2Btn" type="button" onclick="setState({ stage: 'STAGE2' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
+          STAGE 02 投票期 (01/05–01/11)
+        </button>
+        <span class="text-newsprint/30 mx-1">|</span>
+        <button id="simPageLandingBtn" type="button" onclick="setState({ page: 'LANDING' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
+          活動主頁
+        </button>
+        <button id="simPageActionBtn" type="button" onclick="setState({ page: 'ACTION' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
+          執行頁面
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日系報紙刊頭 (MASTHEAD) -->
+  <header class="border-b-2 border-rule bg-newsprint">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-5">
+      <div class="flex items-center justify-between gap-2 border-b border-rule pb-2.5 font-mono text-[11px] tracking-widest text-muted whitespace-nowrap">
+        <div class="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
+          <span class="font-jp font-bold text-ink">ホテルデイプラス</span>
+          <span>·</span>
+          <span class="text-vermilion font-bold">SPECIAL EDITION</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-3 whitespace-nowrap">
+          <span>VOL. 2026 WINTER</span>
+          <span>|</span>
+          <span>PHOTOGRAPHY &amp; STYLE CONTEST</span>
+        </div>
+      </div>
+
+      <div class="py-5 sm:py-6 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-5">
+        <div onclick="setState({ page: 'LANDING' })" class="cursor-pointer group min-w-0" title="點擊返回活動說明主頁">
+          <p class="font-jp text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.28em] text-muted mb-1.5 whitespace-nowrap">
+            ホテルデイプラス 歳末冬日旅拍特集
+          </p>
+          <h1 style="font-size: clamp(1.32rem, 5.4vw, 2.85rem);"
+            class="font-serif font-bold tracking-tight text-ink leading-tight whitespace-nowrap group-hover:text-vermilion transition-colors">
+            風格旅模｜歲末冬日人氣票選
+          </h1>
+        </div>
+        <div id="mastheadRightBox" class="shrink-0"></div>
+      </div>
+
+      <div class="border-t border-rule pt-3 flex items-center justify-end text-xs sm:text-sm">
+        <div id="navStageStatusText" class="font-mono text-[11px] text-muted whitespace-nowrap">
+          STAGE 01 · 12/01 — 01/04 徵件進行中
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE A：活動說明主頁 (LANDING PAGE) -->
+  <div id="pageLandingView" class="flex-1">
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-6">
+      <section aria-label="活動主視覺與說明輪播" class="border-2 border-rule bg-white relative shadow-[6px_6px_0px_#1A1A1A]">
+        <div class="border-b border-rule bg-newsprint px-3 sm:px-4 py-2 flex items-center justify-between gap-2 font-mono text-[11px] whitespace-nowrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold shrink-0 whitespace-nowrap">SPECIAL ISSUE</span>
+            <span class="text-ink font-bold tracking-wider truncate">
+              <span class="hidden sm:inline">1200 × 600 · </span>活動主視覺與賽制說明
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-muted shrink-0 whitespace-nowrap">
+            <span class="hidden md:inline">上下滑動或點擊右側圓點切換</span>
+            <span id="bannerSlideCounterTop" class="font-bold text-ink whitespace-nowrap">PAGE 01 / 03</span>
+          </div>
+        </div>
+
+        <div class="relative w-full aspect-[2/1] bg-newsprintDark overflow-hidden">
+          <div id="bannerScrollViewport" onscroll="handleBannerScroll()" class="banner-snap-container w-full h-full overflow-y-scroll"></div>
+          <div id="bannerPaginationDots" class="absolute right-3.5 sm:right-5 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-2.5 bg-ink/35 backdrop-blur-xs px-2 py-2.5 rounded-full"></div>
+        </div>
+      </section>
+
+      <section class="border-2 border-rule bg-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider whitespace-nowrap">CURRENT PHASE · 12/01 — 01/04</span>
+            <span class="hidden sm:inline text-muted">|</span>
+            <span id="heroPrizeBadge" class="bg-vermilion/10 text-vermilion font-serif font-bold px-2 py-0.5 whitespace-nowrap">
+              人氣第一名招待平日住宿一晚
+            </span>
+          </div>
+          <h2 id="heroStageDesc" class="font-serif text-xl sm:text-2xl font-bold text-ink">
+            第一階段：作品徵件投稿開放中
+          </h2>
+          <p id="heroSubNote" class="font-mono text-xs text-muted">
+            線上藝廊將於 01/05 00:00 準時開展投票 · 投票須透過 Facebook 驗證（每人限投 1 票）
+          </p>
+        </div>
+
+        <button id="heroPrimaryCta" type="button" onclick="setState({ page: 'ACTION' })"
+          class="shrink-0 py-4 px-8 bg-ink text-newsprint font-serif text-base font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer text-center whitespace-nowrap">
+          前往作品投稿 →
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- PAGE B：執行頁面 (ACTION PAGE) -->
+  <div id="pageActionView" class="hidden flex-1">
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-8">
+
+      <!-- B-1：STAGE 01 純報名與投稿表單 -->
+      <section id="actionSubmissionSection" class="max-w-3xl mx-auto">
+        <div class="border border-rule bg-white p-6 sm:p-10 shadow-[6px_6px_0px_#1A1A1A]">
+          <div class="border-b-2 border-rule pb-5 mb-7 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div class="font-mono text-xs text-vermilion tracking-widest font-bold">ENTRY APPLICATION // 12/01 — 01/04</div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">參賽作品報名遞交單</h2>
+            </div>
+            <div class="text-right font-mono text-[11px] text-muted">
+              <div>PRIZE: 人氣第一名平日住宿一晚</div>
+              <div>GALLERY OPENS: 01/05 00:00</div>
+            </div>
+          </div>
+
+          <form id="submissionForm" onsubmit="handleSubmission(event)" class="space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block font-serif text-sm font-bold mb-1.5">
+                  參賽者真實姓名 <span class="text-vermilion">*</span>
+                </label>
+                <input type="text" id="inputAuthor" required maxlength="30" placeholder="將公開顯示於藝廊作品卡"
+                  oninput="updateProofCard()"
+                  class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-rule transition-colors" />
+              </div>
+
+              <div>
+                <label class="block font-serif text-sm font-bold mb-1.5">
+                  聯絡電話 <span class="text-vermilion">*</span>
+                </label>
+                <input type="tel" id="inputPhone" required maxlength="20" placeholder="例如：0912-345-678"
+                  class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
+                <p class="text-[11px] text-muted mt-1">僅安全加密存於資料庫供得獎聯繫，前台絕不公開。</p>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-serif text-sm font-bold mb-1.5">
+                電子郵件 (Email) <span class="text-vermilion">*</span>
+              </label>
+              <input type="email" id="inputEmail" required maxlength="100" placeholder="example@email.com"
+                class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
+              <p class="text-[11px] text-muted mt-1">用於寄送投稿完成憑證，並於 <strong class="text-ink">01/05 投票開始時發信提醒您前來分享拉票連結</strong>（不公開顯示）。</p>
+            </div>
+
+            <div>
+              <label class="block font-serif text-sm font-bold mb-1.5">
+                作品名稱 <span class="text-vermilion">*</span>
+              </label>
+              <input type="text" id="inputTitle" required maxlength="28" placeholder="為您的冬日旅拍作品命名（限 28 字內）"
+                oninput="updateProofCard()"
+                class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-serif text-base focus:outline-none focus:border-rule transition-colors" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="font-serif text-sm font-bold">
+                  創作理念 <span class="text-vermilion">*</span>
+                </label>
+                <span id="conceptCharCount" class="font-mono text-[11px] text-muted">0 / 150 字</span>
+              </div>
+              <textarea id="inputConcept" rows="3" required maxlength="150"
+                oninput="updateProofCard()"
+                placeholder="簡述拍攝地點、冬日穿搭靈感或畫面背後的故事（限 150 字內）..."
+                class="w-full bg-newsprint border border-rule/50 p-3.5 text-sm leading-relaxed focus:outline-none focus:border-rule transition-colors resize-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block font-serif text-sm font-bold mb-1.5">
+                上傳參賽照片 <span class="text-vermilion">*</span>
+                <span class="font-sans font-normal text-xs text-muted ml-1">(自動壓縮為 WebP 規格，兼顧畫質與載入速度)</span>
+              </label>
+
+              <input type="file" id="inputPhoto" accept="image/*" onchange="handlePhotoUpload(event)" />
+
+              <label id="photoDropzoneSlot" for="inputPhoto"
+                class="block border border-dashed border-rule bg-newsprint hover:bg-newsprintDark/70 transition-colors p-6 text-center cursor-pointer">
+                <span class="font-mono text-xs font-bold tracking-wider text-ink">[ + 點擊選擇照片檔案 (JPG / PNG / WebP) ]</span>
+              </label>
+
+              <div id="photoProofSlot" class="hidden border border-rule bg-newsprint p-3.5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row items-center gap-4 min-w-0 w-full">
+                  <div class="w-44 aspect-[4/3] shrink-0 border border-rule bg-white relative flex items-center justify-center overflow-hidden">
+                    <img id="miniProofImg" src="" alt="相片縮圖預覽" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-[10px]">
+                      <span class="px-1.5 py-0.5 bg-ink text-newsprint">ENTRY PROOF CARD</span>
+                      <span id="miniProofFileMeta" class="text-vermilion font-bold">WEBP · READY</span>
+                    </div>
+                    <div id="miniProofTitle" class="font-serif font-bold text-sm text-ink truncate">（作品名稱將顯示於此）</div>
+                    <div id="miniProofAuthor" class="font-serif text-xs text-muted">攝影／尚未填寫</div>
+                  </div>
+                </div>
+                <label for="inputPhoto"
+                  class="shrink-0 border border-rule bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-newsprint transition-colors cursor-pointer whitespace-nowrap">
+                  更換照片
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-5 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <label class="flex items-start gap-2.5 text-xs text-muted cursor-pointer leading-relaxed">
+                <input type="checkbox" required class="mt-0.5 accent-vermilion shrink-0" />
+                <span>我確認此照片為本人原創拍攝，且已閱讀並同意活動辦法與個資蒐集使用聲明（審核通過後將於 01/05 公開展示票選）。</span>
+              </label>
+              <button type="submit" id="submitEntryBtn"
+                class="shrink-0 bg-ink text-newsprint px-8 py-3.5 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50">
+                確認遞交投稿 →
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- B-2：STAGE 02 純線上藝廊與 Facebook 投票 -->
+      <section id="actionVotingSection" class="hidden space-y-7">
+        <div class="border border-rule bg-newsprintDark/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="border border-vermilion text-vermilion font-mono text-[10px] font-bold px-2 py-0.5">SUBMISSION CLOSED</span>
+            <span class="font-serif font-bold text-ink">徵件已於 01/04 截止 · 票選期間每人限投 1 票，完成投票即抽住宿券一張！</span>
+          </div>
+          <span class="font-mono text-[11px] text-muted">VOTING ENDS: 01/11 23:59</span>
+        </div>
+
+        <div class="border-y-2 border-rule py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-serif text-lg font-bold">參賽作品圖錄</span>
+            <span id="galleryCountBadge" class="font-mono text-xs bg-ink text-newsprint px-2 py-0.5">00 WORKS</span>
+
+            <input type="text" id="galleryFilterInput" oninput="renderGallery()"
+              placeholder="搜尋編號 (如 001)、作品名或作者..."
+              class="bg-white border border-rule/60 px-3 py-1.5 text-xs focus:outline-none focus:border-rule w-52 sm:w-60" />
+
+            <div class="flex items-center border border-rule font-mono text-xs whitespace-nowrap">
+              <button id="sortNumberBtn" type="button" onclick="setSort('number')" class="px-3 py-1.5 bg-ink text-newsprint cursor-pointer whitespace-nowrap">編號順</button>
+              <button id="sortVotesBtn" type="button" onclick="setSort('votes')" class="px-3 py-1.5 bg-newsprint text-ink hover:bg-newsprintDark cursor-pointer whitespace-nowrap">人氣票數</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2.5 bg-white border border-rule px-3.5 py-1.5">
+              <span id="fbDot" class="w-2 h-2 rounded-full bg-muted shrink-0"></span>
+              <span id="fbStatusLabel" class="text-xs text-muted">未登入（FB 驗證後可投 1 票）</span>
+              <button id="fbLoginBtn" type="button" onclick="toggleFbAuth()"
+                class="bg-fbBlue text-white font-bold text-xs px-3 py-1 hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap">
+                <span class="font-mono">f</span>
+                <span>登入驗證</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="alignedGalleryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="border-t-2 border-rule mt-16 bg-newsprintDark/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+      <div class="flex items-center gap-3">
+        <span class="font-jp font-bold text-ink tracking-widest">ホテルデイプラス</span>
+        <span>|</span>
+        <span class="font-serif">風格旅模｜歲末冬日人氣票選</span>
+      </div>
+      <div class="font-mono text-[11px]">&copy; 2026 HOTEL DAY+ ALL RIGHTS RESERVED.</div>
+    </div>
+  </footer>
+
+  <!-- 彈窗 1：投稿完成收件憑證 -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-ink/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-newsprint border-2 border-rule max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="border-b border-rule pb-3 flex items-center justify-between">
+        <span class="font-mono text-xs text-vermilion font-bold">SUBMISSION RECEIPT</span>
+        <span class="font-jp text-xs text-muted">ホテルデイプラス</span>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-serif text-2xl font-bold text-ink">作品已成功遞交審查</h3>
+        <p class="text-xs sm:text-sm text-ink/85 leading-relaxed">
+          感謝您的投稿！系統已記錄您的報名資料，待主辦單位資格審核通過後，將於 <strong class="text-ink">01/05 00:00</strong> 正式刊登於線上藝廊，方便您分享專屬連結為自己拉票！
+        </p>
+      </div>
+      <div class="bg-white border border-rule p-4 font-mono text-xs space-y-2">
+        <div class="flex justify-between border-b border-ruleSoft pb-1.5">
+          <span class="text-muted">WORK TITLE</span>
+          <span id="receiptWorkTitle" class="font-serif font-bold text-ink">作品名稱</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-muted">STATUS</span>
+          <span class="text-ink font-bold">PENDING REVIEW (待審核)</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleModal('receiptModal', false)"
+        class="w-full bg-ink text-newsprint py-3 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer">
+        確認並關閉視窗
+      </button>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：作品詳情燈箱 -->
+  <div id="workLightboxModal" class="fixed inset-0 z-50 hidden bg-ink/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-newsprint border-2 border-rule max-w-5xl w-full my-auto relative shadow-2xl">
+      <button type="button" onclick="closeLightbox()"
+        class="absolute top-3.5 right-3.5 z-10 w-9 h-9 bg-newsprint border border-rule flex items-center justify-center font-mono text-sm hover:bg-ink hover:text-newsprint transition-colors cursor-pointer">
+        ✕
+      </button>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-7 bg-[#141414] flex items-center justify-center p-4 sm:p-8 min-h-[300px] sm:min-h-[480px] relative">
+          <img id="lbImage" src="" alt="參賽作品大圖" class="max-h-[70vh] w-auto object-contain" />
+          <div id="lbStampBadge" class="hidden absolute bottom-6 right-6 border-[3px] border-vermilion bg-newsprint/95 text-vermilion px-4 py-1.5 font-serif font-bold text-sm tracking-widest shadow-lg animate-stamp">
+            已投票｜完成抽獎登記
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-newsprint">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between font-mono text-xs border-b border-rule pb-3 pr-10">
+              <span id="lbWorkNo" class="text-vermilion font-bold">NO. 001</span>
+              <span id="lbVoteCount" class="font-bold text-ink">0 VOTES</span>
+            </div>
+            <div>
+              <h3 id="lbWorkTitle" class="font-serif text-2xl font-bold text-ink leading-snug">作品名稱</h3>
+              <p id="lbWorkAuthor" class="font-serif text-sm text-muted mt-1.5">攝影者／參賽者</p>
+            </div>
+            <div class="border-t border-ruleSoft pt-4">
+              <div class="font-mono text-[10px] tracking-widest text-muted mb-2">CREATIVE STATEMENT // 創作理念</div>
+              <p id="lbWorkConcept" class="text-sm text-ink/90 leading-loose whitespace-pre-line">創作理念...</p>
+            </div>
+          </div>
+
+          <div class="pt-6 mt-6 border-t border-rule space-y-3">
+            <button id="lbVoteActionBtn" type="button" onclick="castSingleVote()"
+              class="w-full py-3.5 px-5 bg-vermilion text-white font-serif font-bold tracking-widest text-sm hover:bg-vermilionDark transition-colors cursor-pointer">
+              投給這件作品（每人限投一次）
+            </button>
+            <button type="button" onclick="copyShareLink(state.lightboxId)"
+              class="w-full py-2.5 px-4 border border-rule bg-white text-ink font-serif font-bold text-xs tracking-wider hover:bg-newsprintDark transition-colors cursor-pointer">
+              幫他拉票（複製專屬連結 ?work=<span id="lbShareCode" class="font-mono">001</span>）
+            </button>
+            <p id="lbVoteFootnote" class="text-[11px] text-center text-muted font-mono">
+              需先完成 Facebook 帳號登入驗證 · 投票即抽住宿券一張
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知橫幅 -->
   <div id="toastBox" class="fixed bottom-6 right-6 z-50 hidden max-w-sm bg-ink text-newsprint border border-newsprint/25 px-5 py-3.5 shadow-2xl flex items-start gap-3">
     <span class="text-vermilion font-mono font-bold mt-0.5">●</span>
     <div id="toastMsg" class="text-xs sm:text-sm leading-relaxed"></div>
