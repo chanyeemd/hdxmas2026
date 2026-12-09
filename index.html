@@ -83,8 +83,8 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-vermilion selection:text-white">
 
-  <!-- 開發測試模擬列 -->
-  <div class="bg-ink text-newsprint border-b border-rule px-4 py-2">
+  <!-- 開發測試模擬列（正式上線宣傳前可直接刪除本區塊） -->
+  <div id="previewSimulatorBar" class="bg-ink text-newsprint border-b border-rule px-4 py-2">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 font-mono text-[11px]">
         <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold">PREVIEW SIMULATOR</span>
@@ -197,7 +197,7 @@
   <div id="pageActionView" class="hidden flex-1">
     <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-8">
 
-      <!-- B-1：STAGE 01 純報名與投稿表單 -->
+      <!-- B-1：STAGE 01 先登入 Facebook 再投稿 ＋ 個人收件與審核憑證卡 -->
       <section id="actionSubmissionSection" class="max-w-3xl mx-auto">
         <div class="border border-rule bg-white p-6 sm:p-10 shadow-[6px_6px_0px_#1A1A1A]">
           <div class="border-b-2 border-rule pb-5 mb-7 flex flex-wrap items-end justify-between gap-3">
@@ -211,7 +211,73 @@
             </div>
           </div>
 
-          <form id="submissionForm" onsubmit="handleSubmission(event)" class="space-y-6">
+          <!-- 狀態 1：尚未登入 Facebook（顯示登入驗證門檻，避免填完資料才跳轉流失） -->
+          <div id="subLoginGateBox" class="border border-rule bg-newsprint p-6 sm:p-8 text-center space-y-4">
+            <div class="font-mono text-xs text-vermilion font-bold tracking-widest">FACEBOOK AUTHENTICATION REQUIRED</div>
+            <h3 class="font-serif text-xl font-bold text-ink">請先登入 Facebook 帳號以開啟報名表單</h3>
+            <p class="text-xs sm:text-sm text-muted max-w-md mx-auto leading-relaxed">
+              為確保參賽真實性並方便您隨時查詢審核進度，每個 Facebook 帳號全期限投稿一件作品。登入後即可填寫資料並上傳照片。
+            </p>
+            <div class="pt-2">
+              <button type="button" onclick="startFbLogin('STAGE1')"
+                class="bg-fbBlue text-white font-bold text-sm px-6 py-3 hover:opacity-90 transition-opacity inline-flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                <span class="font-mono text-base">f</span>
+                <span>以 Facebook 帳號登入並開始投稿</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 狀態 2：已登入且已有投稿紀錄（顯示個人參賽收件與審核狀態卡，不含電話與 Email） -->
+          <div id="subMyStatusCard" class="hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-newsprint border border-rule px-4 py-2.5 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-fbBlue shrink-0"></span>
+                <span>驗證帳號：<strong id="subStatusUserName" class="text-ink">Facebook 會員</strong></span>
+              </div>
+              <button type="button" onclick="logoutFb()" class="font-mono text-[11px] text-muted hover:text-ink underline cursor-pointer">
+                登出切換帳號
+              </button>
+            </div>
+
+            <div class="border-2 border-rule bg-newsprint p-5 sm:p-6 space-y-5 relative">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+                <div class="font-mono text-xs">
+                  <span class="px-2 py-0.5 bg-ink text-newsprint font-bold mr-2">OFFICIAL ENTRY RECEIPT</span>
+                  <span id="myEntryWorkNo" class="font-bold text-vermilion">收件編號配發中</span>
+                </div>
+                <span id="myEntryStatusBadge" class="px-2.5 py-0.5 font-mono text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400">
+                  PENDING REVIEW · 待審核
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
+                <div class="sm:col-span-5 aspect-[4/3] border border-rule bg-white overflow-hidden">
+                  <img id="myEntryImg" src="" alt="我的參賽作品" class="w-full h-full object-cover block" />
+                </div>
+                <div class="sm:col-span-7 space-y-2.5">
+                  <h3 id="myEntryTitle" class="font-serif text-xl font-bold text-ink">作品名稱</h3>
+                  <p id="myEntryAuthor" class="font-serif text-xs text-muted">攝影／真實姓名</p>
+                  <p id="myEntryConcept" class="text-xs sm:text-sm text-ink/85 leading-relaxed border-t border-ruleSoft pt-2.5 whitespace-pre-line"></p>
+                  <p id="myEntryStatusNote" class="text-xs text-muted pt-1 leading-relaxed">
+                    系統已確認收到您的投稿！待主辦單位資格審核通過後，將於 <strong class="text-ink">01/05 00:00</strong> 正式刊登於線上藝廊開放票選。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 狀態 3：已登入且尚未投稿（顯示正式投稿表單） -->
+          <form id="submissionForm" onsubmit="handleSubmission(event)" class="hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-newsprint border border-rule px-4 py-2.5 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-fbBlue shrink-0"></span>
+                <span>已驗證投稿帳號：<strong id="subFormUserName" class="text-ink">Facebook 會員</strong>（尚餘 1 次投稿名額）</span>
+              </div>
+              <button type="button" onclick="logoutFb()" class="font-mono text-[11px] text-muted hover:text-ink underline cursor-pointer">
+                登出切換帳號
+              </button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label class="block font-serif text-sm font-bold mb-1.5">
@@ -238,7 +304,7 @@
               </label>
               <input type="email" id="inputEmail" required maxlength="100" placeholder="example@email.com"
                 class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
-              <p class="text-[11px] text-muted mt-1">用於寄送投稿完成憑證，並於 <strong class="text-ink">01/05 投票開始時發信提醒您前來分享拉票連結</strong>（不公開顯示）。</p>
+              <p class="text-[11px] text-muted mt-1">用於寄送得獎聯繫與 <strong class="text-ink">01/05 投票開始提醒</strong>（不公開顯示）。</p>
             </div>
 
             <div>
@@ -354,49 +420,27 @@
     </main>
   </div>
 
-  <!-- 頁尾 -->
+  <!-- 頁尾（整合 Facebook Messenger 客服協助通道） -->
   <footer class="border-t-2 border-rule mt-16 bg-newsprintDark/50">
     <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 whitespace-nowrap">
         <span class="font-jp font-bold text-ink tracking-widest">ホテルデイプラス</span>
         <span>|</span>
         <span class="font-serif">風格旅模｜歲末冬日人氣票選</span>
       </div>
-      <div class="font-mono text-[11px]">&copy; 2026 HOTEL DAY+ ALL RIGHTS RESERVED.</div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <a href="https://m.me/Hoteldayplus" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 border border-rule bg-white px-3.5 py-1.5 font-serif text-xs font-bold text-ink hover:bg-ink hover:text-newsprint transition-colors whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-fbBlue"></span>
+          <span>活動與操作問題？私訊小編協助 →</span>
+        </a>
+        <span class="font-mono text-[11px] whitespace-nowrap">&copy; 2026 HOTEL DAY+ ALL RIGHTS RESERVED.</span>
+      </div>
     </div>
   </footer>
 
-  <!-- 彈窗 1：投稿完成收件憑證 -->
-  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-ink/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-newsprint border-2 border-rule max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl">
-      <div class="border-b border-rule pb-3 flex items-center justify-between">
-        <span class="font-mono text-xs text-vermilion font-bold">SUBMISSION RECEIPT</span>
-        <span class="font-jp text-xs text-muted">ホテルデイプラス</span>
-      </div>
-      <div class="space-y-2">
-        <h3 class="font-serif text-2xl font-bold text-ink">作品已成功遞交審查</h3>
-        <p class="text-xs sm:text-sm text-ink/85 leading-relaxed">
-          感謝您的投稿！系統已記錄您的報名資料，待主辦單位資格審核通過後，將於 <strong class="text-ink">01/05 00:00</strong> 正式刊登於線上藝廊，方便您分享專屬連結為自己拉票！
-        </p>
-      </div>
-      <div class="bg-white border border-rule p-4 font-mono text-xs space-y-2">
-        <div class="flex justify-between border-b border-ruleSoft pb-1.5">
-          <span class="text-muted">WORK TITLE</span>
-          <span id="receiptWorkTitle" class="font-serif font-bold text-ink">作品名稱</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-muted">STATUS</span>
-          <span class="text-ink font-bold">PENDING REVIEW (待審核)</span>
-        </div>
-      </div>
-      <button type="button" onclick="toggleModal('receiptModal', false)"
-        class="w-full bg-ink text-newsprint py-3 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer">
-        確認並關閉視窗
-      </button>
-    </div>
-  </div>
-
-  <!-- 彈窗 2：作品詳情燈箱 -->
+  <!-- 彈窗：作品詳情燈箱 -->
   <div id="workLightboxModal" class="fixed inset-0 z-50 hidden bg-ink/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-newsprint border-2 border-rule max-w-5xl w-full my-auto relative shadow-2xl">
       <button type="button" onclick="closeLightbox()"
@@ -469,6 +513,7 @@
       lightboxId: null,
       webpBlob: null,
       user: null,
+      myEntry: null,
       myVote: null,
       entries: []
     };
@@ -485,6 +530,8 @@
 
       if (workParam || stageParam === 'STAGE2') {
         setState({ stage: 'STAGE2', page: 'ACTION' });
+      } else if (stageParam === 'STAGE1') {
+        setState({ stage: 'STAGE1', page: 'ACTION' });
       } else {
         renderApp();
       }
@@ -498,9 +545,8 @@
 
         sb.auth.onAuthStateChange(async (_ev, session) => {
           state.user = session?.user || null;
-          await syncVoteState();
-          renderAuthBar();
-          if (state.stage === 'STAGE2') renderGallery();
+          await syncUserData();
+          renderApp();
           if (state.lightboxId) syncLightbox();
         });
 
@@ -508,9 +554,8 @@
         state.user = session?.user || null;
 
         await loadPublicEntries();
-        await syncVoteState();
-        renderAuthBar();
-        if (state.stage === 'STAGE2') renderGallery();
+        await syncUserData();
+        renderApp();
 
         if (workParam) {
           const code = workParam.replace(/^NO\./i, '').padStart(3, '0');
@@ -519,6 +564,37 @@
         }
       } catch (err) {
         console.warn('Supabase init warning:', err);
+      }
+    }
+
+    async function syncUserData() {
+      if (!sb || !state.user) {
+        state.myEntry = null;
+        state.myVote = null;
+        return;
+      }
+      // 僅撈取非敏感欄位以顯示收件憑證卡（嚴格排除 phone 與 email）
+      const [entryRes, voteRes] = await Promise.all([
+        sb.from('entries')
+          .select('id, work_code, title, real_name, story, image_url, status')
+          .eq('user_id', state.user.id)
+          .maybeSingle(),
+        sb.from('votes')
+          .select('entry_id')
+          .eq('user_id', state.user.id)
+          .maybeSingle()
+      ]);
+
+      state.myEntry = entryRes.data || null;
+
+      if (voteRes.data) {
+        const entry = state.entries.find(e => e.id === voteRes.data.entry_id);
+        state.myVote = {
+          entryId: voteRes.data.entry_id,
+          workNo: entry ? entry.no : String(voteRes.data.entry_id).padStart(3, '0')
+        };
+      } else {
+        state.myVote = null;
       }
     }
 
@@ -566,7 +642,65 @@
           </button>`;
         $('actionSubmissionSection').classList.toggle('hidden', !isS1);
         $('actionVotingSection').classList.toggle('hidden', isS1);
-        if (!isS1) renderGallery();
+        if (isS1) {
+          renderSubmissionPanel();
+        } else {
+          renderAuthBar();
+          renderGallery();
+        }
+      }
+    }
+
+    function renderSubmissionPanel() {
+      const gate = $('subLoginGateBox');
+      const statusCard = $('subMyStatusCard');
+      const form = $('submissionForm');
+
+      if (!state.user) {
+        gate.classList.remove('hidden');
+        statusCard.classList.add('hidden');
+        form.classList.add('hidden');
+        return;
+      }
+
+      const uName = state.user.user_metadata?.full_name || state.user.user_metadata?.name || 'Facebook 會員';
+      gate.classList.add('hidden');
+
+      if (state.myEntry) {
+        form.classList.add('hidden');
+        statusCard.classList.remove('hidden');
+        $('subStatusUserName').textContent = uName;
+
+        const e = state.myEntry;
+        const isApproved = e.status === 'approved';
+        const isRejected = e.status === 'rejected';
+        const codeStr = e.work_code ? `NO. ${e.work_code}` : '收件編號配發中';
+
+        $('myEntryWorkNo').textContent = codeStr;
+        $('myEntryImg').src = e.image_url;
+        $('myEntryTitle').textContent = e.title;
+        $('myEntryAuthor').textContent = `攝影／${e.real_name}`;
+        $('myEntryConcept').textContent = e.story;
+
+        const badge = $('myEntryStatusBadge');
+        const note = $('myEntryStatusNote');
+        if (isApproved) {
+          badge.className = 'px-2.5 py-0.5 font-mono text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-400';
+          badge.textContent = 'APPROVED · 資格審核已通過';
+          note.innerHTML = '您的作品已通過審核！將於 <strong class="text-ink">01/05 00:00</strong> 正式公開刊登於線上藝廊開放票選。';
+        } else if (isRejected) {
+          badge.className = 'px-2.5 py-0.5 font-mono text-xs font-bold bg-red-100 text-red-900 border border-red-400';
+          badge.textContent = 'NOT APPROVED · 未通過資格審核';
+          note.textContent = '很抱歉，此作品未符合本次活動辦法規範，若有疑問歡迎點擊下方私訊小編詢問。';
+        } else {
+          badge.className = 'px-2.5 py-0.5 font-mono text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400';
+          badge.textContent = 'PENDING REVIEW · 已收件待審核';
+          note.innerHTML = '系統已確認收到您的投稿！待主辦單位資格審核通過後，將於 <strong class="text-ink">01/05 00:00</strong> 正式刊登於線上藝廊開放票選。';
+        }
+      } else {
+        statusCard.classList.add('hidden');
+        form.classList.remove('hidden');
+        $('subFormUserName').textContent = uName;
       }
     }
 
@@ -641,17 +775,18 @@
 
     async function handleSubmission(e) {
       e.preventDefault();
+      if (!state.user) return startFbLogin('STAGE1');
       if (!state.webpBlob) return showToast('請先選擇並上傳一張參賽照片！');
       if (!sb) return showToast('資料庫連線尚未就緒，請重新整理頁面。');
 
       const btn = $('submitEntryBtn');
       btn.disabled = true;
-      btn.textContent = '照片上傳中...';
+      btn.textContent = '照片上傳與寫入中...';
 
       try {
         const realName = $('inputAuthor').value.trim();
         const title = $('inputTitle').value.trim();
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
+        const fileName = `${state.user.id}_${Date.now()}.webp`;
 
         const { error: upErr } = await sb.storage.from('submissions').upload(fileName, state.webpBlob, { contentType: 'image/webp' });
         if (upErr) throw upErr;
@@ -659,6 +794,7 @@
         const { data: { publicUrl } } = sb.storage.from('submissions').getPublicUrl(fileName);
 
         const { error: insErr } = await sb.from('entries').insert([{
+          user_id: state.user.id,
           title,
           author_display: realName,
           real_name: realName,
@@ -671,16 +807,14 @@
         }]);
         if (insErr) throw insErr;
 
-        $('receiptWorkTitle').textContent = title;
-        toggleModal('receiptModal', true);
-        $('submissionForm').reset();
         state.webpBlob = null;
-        $('photoProofSlot').classList.add('hidden');
-        $('photoDropzoneSlot').classList.remove('hidden');
-        updateProofCard();
+        $('submissionForm').reset();
+        await syncUserData();
+        renderSubmissionPanel();
+        showToast('投稿已成功遞交！您的個人收件憑證卡已建立。');
       } catch (err) {
         console.error(err);
-        showToast('遞交失敗，請檢查網路或檔案大小（建議 2MB 內）後再試。');
+        showToast(err?.code === '23505' ? '此 Facebook 帳號已經投稿過囉（每人限投稿一件）！' : '遞交失敗，請檢查網路或檔案大小後再試。');
       } finally {
         btn.disabled = false;
         btn.textContent = '確認遞交投稿 →';
@@ -704,20 +838,6 @@
           image: r.image_url,
           votes: r.votes_count || 0
         }));
-      }
-    }
-
-    async function syncVoteState() {
-      if (!sb || !state.user) {
-        state.myVote = null;
-        return;
-      }
-      const { data } = await sb.from('votes').select('entry_id').eq('user_id', state.user.id).maybeSingle();
-      if (data) {
-        const entry = state.entries.find(e => e.id === data.entry_id);
-        state.myVote = { entryId: data.entry_id, workNo: entry ? entry.no : String(data.entry_id).padStart(3, '0') };
-      } else {
-        state.myVote = null;
       }
     }
 
@@ -793,11 +913,11 @@
       $('lbWorkConcept').textContent = item.concept;
       $('lbShareCode').textContent = item.no;
       syncLightbox();
-      toggleModal('workLightboxModal', true);
+      $('workLightboxModal').classList.remove('hidden');
     }
 
     function closeLightbox() {
-      toggleModal('workLightboxModal', false);
+      $('workLightboxModal').classList.add('hidden');
       state.lightboxId = null;
     }
 
@@ -830,30 +950,43 @@
       }
     }
 
+    async function logoutFb() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      state.user = null;
+      state.myEntry = null;
+      state.myVote = null;
+      renderApp();
+      showToast('已登出 Facebook 帳號');
+    }
+
     async function toggleFbAuth() {
-      if (!sb) return showToast('驗證模組載入中，請稍候再試。');
       if (state.user) {
-        await sb.auth.signOut();
-        state.user = null;
-        state.myVote = null;
-        renderAuthBar();
-        renderGallery();
-        showToast('已登出 Facebook 帳號');
+        await logoutFb();
       } else {
-        startFbLogin();
+        startFbLogin('STAGE2');
       }
     }
 
-    async function startFbLogin() {
+    async function startFbLogin(targetStage) {
       if (!sb) return showToast('驗證模組載入中，請稍候再試。');
       const code = state.entries.find(e => e.id === state.lightboxId)?.no;
-      const redirectTo = code ? `https://xmax2026.hotelday.com.tw/?work=${encodeURIComponent(code)}` : 'https://xmax2026.hotelday.com.tw/?stage=STAGE2';
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'facebook', options: { redirectTo } });
+      const redirectTo = code
+        ? `https://xmax2026.hotelday.com.tw/?work=${encodeURIComponent(code)}`
+        : `https://xmax2026.hotelday.com.tw/?stage=${encodeURIComponent(targetStage || state.stage)}`;
+
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'facebook',
+        options: {
+          redirectTo,
+          scopes: 'public_profile'
+        }
+      });
       if (error) showToast('Facebook 登入啟動失敗，請稍後再試。');
     }
 
     async function castSingleVote() {
-      if (!state.user) return startFbLogin();
+      if (!state.user) return startFbLogin('STAGE2');
       if (state.myVote) return showToast(`您已經投過票囉（NO.${state.myVote.workNo}），每人全期僅限投一次！`);
 
       const item = state.entries.find(e => e.id === state.lightboxId);
@@ -871,7 +1004,7 @@
       }
 
       await loadPublicEntries();
-      await syncVoteState();
+      await syncUserData();
       renderAuthBar();
       syncLightbox();
       renderGallery();
@@ -891,10 +1024,6 @@
         el.remove();
       }
       showToast(`已複製 NO.${item.no}《${item.title}》的專屬網址！快分享給親友幫他拉票吧。`);
-    }
-
-    function toggleModal(id, show) {
-      $(id).classList.toggle('hidden', !show);
     }
 
     let toastTimer = null;
