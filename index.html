@@ -104,6 +104,11 @@
         <button id="simPageActionBtn" type="button" onclick="setState({ page: 'ACTION' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
           執行頁面
         </button>
+        <span class="text-newsprint/30 mx-1">|</span>
+        <button type="button" onclick="openCuratorModal()"
+          class="px-2.5 py-1 font-mono text-[11px] border border-amber-400/60 text-amber-300 hover:bg-amber-400 hover:text-ink transition-colors cursor-pointer">
+          開啟後台 (?curator=hoteldaychairman)
+        </button>
       </div>
     </div>
   </div>
@@ -211,7 +216,7 @@
             </div>
           </div>
 
-          <!-- 狀態 1：尚未登入 Facebook（顯示登入驗證門檻，避免填完資料才跳轉流失） -->
+          <!-- 狀態 1：尚未登入 Facebook -->
           <div id="subLoginGateBox" class="border border-rule bg-newsprint p-6 sm:p-8 text-center space-y-4">
             <div class="font-mono text-xs text-vermilion font-bold tracking-widest">FACEBOOK AUTHENTICATION REQUIRED</div>
             <h3 class="font-serif text-xl font-bold text-ink">請先登入 Facebook 帳號以開啟報名表單</h3>
@@ -227,7 +232,7 @@
             </div>
           </div>
 
-          <!-- 狀態 2：已登入且已有投稿紀錄（顯示個人參賽收件與審核狀態卡，不含電話與 Email） -->
+          <!-- 狀態 2：已登入且已有投稿紀錄（個人收件憑證卡，嚴格排除電話與 Email） -->
           <div id="subMyStatusCard" class="hidden space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-newsprint border border-rule px-4 py-2.5 text-xs">
               <div class="flex items-center gap-2">
@@ -266,7 +271,7 @@
             </div>
           </div>
 
-          <!-- 狀態 3：已登入且尚未投稿（顯示正式投稿表單） -->
+          <!-- 狀態 3：已登入且尚未投稿（正式投稿表單） -->
           <form id="submissionForm" onsubmit="handleSubmission(event)" class="hidden space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-newsprint border border-rule px-4 py-2.5 text-xs">
               <div class="flex items-center gap-2">
@@ -294,7 +299,7 @@
                 </label>
                 <input type="tel" id="inputPhone" required maxlength="20" placeholder="例如：0912-345-678"
                   class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
-                <p class="text-[11px] text-muted mt-1">僅安全加密存於資料庫供得獎聯繫，前台絕不公開。</p>
+                <p class="text-[11px] text-muted mt-1">僅安全加密存於資料庫供得獎聯繫，前台與審核介面皆不公開。</p>
               </div>
             </div>
 
@@ -440,7 +445,7 @@
     </div>
   </footer>
 
-  <!-- 彈窗：作品詳情燈箱 -->
+  <!-- 彈窗 1：作品詳情燈箱 -->
   <div id="workLightboxModal" class="fixed inset-0 z-50 hidden bg-ink/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-newsprint border-2 border-rule max-w-5xl w-full my-auto relative shadow-2xl">
       <button type="button" onclick="closeLightbox()"
@@ -490,6 +495,107 @@
     </div>
   </div>
 
+  <!-- 彈窗 2：極隱密策展人審核後台 (?curator=hoteldaychairman) -->
+  <div id="curatorModal" class="fixed inset-0 z-50 hidden bg-ink/90 backdrop-blur-xs overflow-y-auto p-3 sm:p-8">
+    <div class="max-w-6xl mx-auto bg-newsprint border-2 border-rule shadow-2xl min-h-[80vh] flex flex-col">
+      
+      <div class="bg-ink text-newsprint px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-0.5 bg-vermilion text-white font-mono text-[10px]">CURATOR ACCESS ONLY</span>
+          <h2 class="font-serif font-bold text-base sm:text-lg">ホテルデイプラス｜作品內容審核後台（個資已隔離保護）</h2>
+        </div>
+        <button type="button" onclick="closeCuratorModal()" class="font-mono text-xs border border-newsprint/40 px-3 py-1.5 hover:bg-newsprint hover:text-ink transition-colors cursor-pointer">
+          關閉後台 ✕
+        </button>
+      </div>
+
+      <!-- 密碼鎖（雲端 Supabase RPC 驗證，不寫死在前端） -->
+      <div id="curatorLockScreen" class="flex-1 flex items-center justify-center p-8">
+        <div class="max-w-sm w-full border border-rule bg-white p-8 space-y-5 text-center">
+          <div class="font-mono text-xs text-vermilion tracking-widest">RESTRICTED AREA</div>
+          <h3 class="font-serif text-xl font-bold">輸入策展人管理密碼</h3>
+          <p class="text-xs text-muted leading-relaxed">
+            為保障參賽者隱私，本審核介面已隔離所有聯絡電話與電子郵件（該資料僅加密儲存於 Supabase 資料庫）。
+          </p>
+          <input type="password" id="curatorPwdInput" placeholder="••••" onkeydown="if(event.key==='Enter') verifyCuratorPwd()"
+            class="w-full border border-rule px-4 py-2.5 text-center font-mono tracking-[0.4em] text-lg focus:outline-none" />
+          <p id="curatorPwdError" class="hidden text-xs text-vermilion font-bold">密碼錯誤，拒絕存取</p>
+          <button type="button" id="curatorLoginBtn" onclick="verifyCuratorPwd()" class="w-full bg-ink text-newsprint py-3 font-serif text-sm tracking-widest hover:bg-vermilion transition-colors cursor-pointer">
+            驗證進入
+          </button>
+        </div>
+      </div>
+
+      <!-- 後台主內容區 -->
+      <div id="curatorMainScreen" class="hidden flex-1 p-6 sm:p-8 space-y-8">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+          <div class="border border-rule bg-white p-4">
+            <div class="text-[11px] text-muted">總投稿件數</div>
+            <div id="statTotalCount" class="text-2xl font-bold mt-1">0</div>
+          </div>
+          <div class="border border-rule bg-white p-4">
+            <div class="text-[11px] text-vermilion font-bold">待審核作品</div>
+            <div id="statPendingCount" class="text-2xl font-bold text-vermilion mt-1">0</div>
+          </div>
+          <div class="border border-rule bg-white p-4">
+            <div class="text-[11px] text-muted">已過審上架</div>
+            <div id="statApprovedCount" class="text-2xl font-bold mt-1">0</div>
+          </div>
+          <div class="border border-rule bg-white p-4">
+            <div class="text-[11px] text-muted">有效投票人次</div>
+            <div id="statVotersCount" class="text-2xl font-bold mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif font-bold text-lg">投稿作品審核列表</h3>
+              <p class="text-xs text-muted">點選「核准上架」將自動配發三碼編號；點選「刪除釋放名額」可清除違規作品並讓該帳號重新上傳。</p>
+            </div>
+            <div class="flex flex-wrap gap-2 font-mono text-xs">
+              <button type="button" onclick="filterAdminEntries('ALL')" id="admTab-ALL" class="px-3 py-1.5 bg-ink text-newsprint cursor-pointer">全部</button>
+              <button type="button" onclick="filterAdminEntries('pending')" id="admTab-pending" class="px-3 py-1.5 border border-rule bg-white cursor-pointer">待審核</button>
+              <button type="button" onclick="filterAdminEntries('approved')" id="admTab-approved" class="px-3 py-1.5 border border-rule bg-white cursor-pointer">已上架</button>
+              <button type="button" onclick="filterAdminEntries('rejected')" id="admTab-rejected" class="px-3 py-1.5 border border-rule bg-white cursor-pointer">已下架</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-rule bg-white">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-rule bg-newsprintDark font-mono text-xs">
+                  <th class="p-3.5">編號 / 縮圖</th>
+                  <th class="p-3.5">作品名稱與創作理念</th>
+                  <th class="p-3.5">參賽者真實姓名</th>
+                  <th class="p-3.5">得票數</th>
+                  <th class="p-3.5">審核狀態</th>
+                  <th class="p-3.5 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="curatorEntriesTbody" class="divide-y divide-ruleSoft"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-4 border-t border-rule">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif font-bold text-lg">住宿券抽獎資格名冊（Facebook 驗證投票者）</h3>
+              <p class="text-xs text-muted">每位完成投票的 Facebook 用戶自動登錄一筆唯一抽獎資格</p>
+            </div>
+            <button type="button" onclick="downloadRaffleCsv()" class="px-4 py-2 bg-ink text-newsprint font-mono text-xs hover:bg-vermilion transition-colors cursor-pointer">
+              匯出抽獎名單 CSV ↓
+            </button>
+          </div>
+          <div id="curatorVotersBox" class="border border-rule bg-white p-4 font-mono text-xs max-h-48 overflow-y-auto space-y-2 text-muted">
+            尚無投票紀錄
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 通知橫幅 -->
   <div id="toastBox" class="fixed bottom-6 right-6 z-50 hidden max-w-sm bg-ink text-newsprint border border-newsprint/25 px-5 py-3.5 shadow-2xl flex items-start gap-3">
     <span class="text-vermilion font-mono font-bold mt-0.5">●</span>
@@ -515,7 +621,11 @@
       user: null,
       myEntry: null,
       myVote: null,
-      entries: []
+      entries: [],
+      adminSecret: '',
+      adminFilter: 'ALL',
+      adminEntries: [],
+      adminVoters: []
     };
 
     let sb = null;
@@ -527,6 +637,7 @@
       const params = new URLSearchParams(location.search);
       const workParam = params.get('work');
       const stageParam = params.get('stage');
+      const curatorParam = params.get('curator');
 
       if (workParam || stageParam === 'STAGE2') {
         setState({ stage: 'STAGE2', page: 'ACTION' });
@@ -535,6 +646,11 @@
       } else {
         renderApp();
       }
+
+      if (curatorParam === 'hoteldaychairman') {
+        openCuratorModal();
+      }
+
       initSupabase(workParam);
     });
 
@@ -573,7 +689,6 @@
         state.myVote = null;
         return;
       }
-      // 僅撈取非敏感欄位以顯示收件憑證卡（嚴格排除 phone 與 email）
       const [entryRes, voteRes] = await Promise.all([
         sb.from('entries')
           .select('id, work_code, title, real_name, story, image_url, status')
@@ -674,9 +789,7 @@
         const e = state.myEntry;
         const isApproved = e.status === 'approved';
         const isRejected = e.status === 'rejected';
-        const codeStr = e.work_code ? `NO. ${e.work_code}` : '收件編號配發中';
-
-        $('myEntryWorkNo').textContent = codeStr;
+        $('myEntryWorkNo').textContent = e.work_code ? `NO. ${e.work_code}` : '收件編號配發中';
         $('myEntryImg').src = e.image_url;
         $('myEntryTitle').textContent = e.title;
         $('myEntryAuthor').textContent = `攝影／${e.real_name}`;
@@ -1024,6 +1137,193 @@
         el.remove();
       }
       showToast(`已複製 NO.${item.no}《${item.title}》的專屬網址！快分享給親友幫他拉票吧。`);
+    }
+
+    // =========================================================================
+    // 策展人前端審核後台 (?curator=hoteldaychairman) — 雲端 RPC 驗證與操作
+    // =========================================================================
+    function openCuratorModal() {
+      $('curatorModal').classList.remove('hidden');
+      if (state.adminSecret) {
+        $('curatorLockScreen').classList.add('hidden');
+        $('curatorMainScreen').classList.remove('hidden');
+        loadCuratorData();
+      } else {
+        $('curatorLockScreen').classList.remove('hidden');
+        $('curatorMainScreen').classList.add('hidden');
+        $('curatorPwdInput').value = '';
+        $('curatorPwdError').classList.add('hidden');
+      }
+    }
+
+    function closeCuratorModal() {
+      $('curatorModal').classList.add('hidden');
+    }
+
+    async function verifyCuratorPwd() {
+      const pwd = $('curatorPwdInput').value.trim();
+      if (!pwd || !sb) return;
+
+      const btn = $('curatorLoginBtn');
+      btn.disabled = true;
+      btn.textContent = '雲端驗證中...';
+      $('curatorPwdError').classList.add('hidden');
+
+      const { data, error } = await sb.rpc('curator_get_entries', { p_secret: pwd });
+      btn.disabled = false;
+      btn.textContent = '驗證進入';
+
+      if (error) {
+        $('curatorPwdError').classList.remove('hidden');
+        return;
+      }
+
+      state.adminSecret = pwd;
+      state.adminEntries = data || [];
+      $('curatorLockScreen').classList.add('hidden');
+      $('curatorMainScreen').classList.remove('hidden');
+      await loadCuratorVoters();
+      renderCuratorWorkspace();
+    }
+
+    async function loadCuratorData() {
+      if (!sb || !state.adminSecret) return;
+      const [entRes, votRes] = await Promise.all([
+        sb.rpc('curator_get_entries', { p_secret: state.adminSecret }),
+        sb.rpc('curator_get_voters', { p_secret: state.adminSecret })
+      ]);
+      if (!entRes.error) state.adminEntries = entRes.data || [];
+      if (!votRes.error) state.adminVoters = votRes.data || [];
+      renderCuratorWorkspace();
+    }
+
+    async function loadCuratorVoters() {
+      if (!sb || !state.adminSecret) return;
+      const { data, error } = await sb.rpc('curator_get_voters', { p_secret: state.adminSecret });
+      if (!error) state.adminVoters = data || [];
+    }
+
+    function filterAdminEntries(status) {
+      state.adminFilter = status;
+      ['ALL', 'pending', 'approved', 'rejected'].forEach(st => {
+        const el = $('admTab-' + st);
+        if (el) {
+          el.className = st === status
+            ? 'px-3 py-1.5 bg-ink text-newsprint cursor-pointer'
+            : 'px-3 py-1.5 border border-rule bg-white hover:bg-newsprint cursor-pointer';
+        }
+      });
+      renderCuratorWorkspace();
+    }
+
+    async function handleCuratorAction(id, action) {
+      if (!sb || !state.adminSecret) return;
+      if (action === 'DELETE' && !confirm('確定要刪除此作品嗎？刪除後該 Facebook 帳號將立即恢復「可重新上傳」資格。')) {
+        return;
+      }
+
+      const { error } = await sb.rpc('curator_manage_entry', {
+        p_secret: state.adminSecret,
+        p_id: id,
+        p_action: action
+      });
+
+      if (error) {
+        showToast('操作失敗，請稍後再試。');
+        return;
+      }
+
+      const msgMap = {
+        APPROVE: '已核准上架並自動配發編號！',
+        REJECT: '已設為下架不顯示。',
+        DELETE: '已刪除作品並釋放該帳號重傳名額（方案 B）。'
+      };
+      showToast(msgMap[action] || '已更新狀態');
+
+      await loadCuratorData();
+      await loadPublicEntries();
+      if (state.stage === 'STAGE2' && state.page === 'ACTION') renderGallery();
+    }
+
+    function renderCuratorWorkspace() {
+      const all = state.adminEntries;
+      $('statTotalCount').textContent = all.length;
+      $('statPendingCount').textContent = all.filter(e => e.status === 'pending').length;
+      $('statApprovedCount').textContent = all.filter(e => e.status === 'approved').length;
+      $('statVotersCount').textContent = state.adminVoters.length;
+
+      const filtered = state.adminFilter === 'ALL'
+        ? all
+        : all.filter(e => e.status === state.adminFilter);
+
+      $('curatorEntriesTbody').innerHTML = filtered.length === 0
+        ? `<tr><td colspan="6" class="p-8 text-center font-serif text-muted">目前此分類尚無作品資料</td></tr>`
+        : filtered.map(item => {
+            const noStr = item.work_code ? `NO. ${esc(item.work_code)}` : '尚未編號';
+            const badge = item.status === 'pending'
+              ? '<span class="px-2 py-0.5 bg-amber-100 text-amber-900 font-mono text-xs">待審核</span>'
+              : (item.status === 'approved'
+                ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono text-xs">已上架</span>'
+                : '<span class="px-2 py-0.5 bg-red-100 text-red-900 font-mono text-xs">已下架</span>');
+            const timeStr = item.created_at ? new Date(item.created_at).toLocaleString('zh-TW', { hour12: false }) : '';
+
+            return `
+              <tr class="hover:bg-newsprint/50">
+                <td class="p-3.5 align-top">
+                  <div class="font-mono text-xs font-bold mb-1">${noStr}</div>
+                  <a href="${esc(item.image_url)}" target="_blank" rel="noopener noreferrer" title="點擊檢視原圖">
+                    <img src="${esc(item.image_url)}" alt="${esc(item.title)}" class="w-20 h-15 object-cover border border-rule" />
+                  </a>
+                </td>
+                <td class="p-3.5 align-top max-w-md">
+                  <div class="font-serif font-bold text-ink">${esc(item.title)}</div>
+                  <p class="text-xs text-muted mt-1 leading-relaxed">${esc(item.story)}</p>
+                  <div class="font-mono text-[10px] text-muted mt-1">投稿時間：${esc(timeStr)}</div>
+                </td>
+                <td class="p-3.5 align-top font-serif font-bold text-ink">${esc(item.real_name)}</td>
+                <td class="p-3.5 align-top font-mono font-bold">${item.votes_count || 0}</td>
+                <td class="p-3.5 align-top">${badge}</td>
+                <td class="p-3.5 align-top text-right space-x-1 whitespace-nowrap">
+                  <button type="button" onclick="handleCuratorAction(${item.id}, 'APPROVE')" class="px-2.5 py-1 bg-ink text-newsprint text-xs hover:bg-emerald-700 cursor-pointer">
+                    核准上架
+                  </button>
+                  <button type="button" onclick="handleCuratorAction(${item.id}, 'REJECT')" class="px-2.5 py-1 border border-rule text-xs hover:bg-neutral-200 cursor-pointer">
+                    下架
+                  </button>
+                  <button type="button" onclick="handleCuratorAction(${item.id}, 'DELETE')" class="px-2.5 py-1 border border-vermilion text-vermilion text-xs hover:bg-vermilion hover:text-white cursor-pointer" title="刪除後該帳號可重新上傳">
+                    刪除釋放名額
+                  </button>
+                </td>
+              </tr>`;
+          }).join('');
+
+      const votersBox = $('curatorVotersBox');
+      votersBox.innerHTML = state.adminVoters.length === 0
+        ? '目前尚無投票紀錄'
+        : state.adminVoters.map((v, i) => {
+            const t = v.voted_at ? new Date(v.voted_at).toLocaleString('zh-TW', { hour12: false }) : '';
+            return `
+              <div class="flex flex-wrap justify-between border-b border-ruleSoft pb-1.5 text-ink">
+                <span>#${i + 1} <strong>${esc(v.fb_name)}</strong> (${esc(v.user_id)})</span>
+                <span>投票給 NO.${esc(v.work_code)}《${esc(v.work_title)}》 · ${esc(t)}</span>
+              </div>`;
+          }).join('');
+    }
+
+    function downloadRaffleCsv() {
+      if (state.adminVoters.length === 0) return showToast('目前尚無投票紀錄可匯出！');
+      const header = '抽獎序號,Facebook顯示名稱,FB識別碼,投票作品編號,作品名稱,投票時間\n';
+      const rows = state.adminVoters.map((v, i) => {
+        const t = v.voted_at ? new Date(v.voted_at).toLocaleString('zh-TW', { hour12: false }) : '';
+        return `${i + 1},"${v.fb_name}","${v.user_id}","NO.${v.work_code}","${v.work_title}","${t}"`;
+      }).join('\n');
+
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: 'hoteldayplus_raffle_list.csv' });
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出住宿券抽獎資格名單 CSV！');
     }
 
     let toastTimer = null;
