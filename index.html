@@ -1,377 +1,461 @@
-<!DOCTYPE html>
-<html lang="zh-Hant-TW">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>風格旅模｜歲末冬日人氣票選 — ホテルデイプラス</title>
-
-  <!-- LINE / Facebook 分享預覽 (OG Tags) -->
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="承億文旅 Hotel Day+" />
-  <meta property="og:title" content="風格旅模｜歲末冬日人氣票選" />
-  <meta property="og:description" content="捕捉冬日旅途中的風格瞬間，投下關鍵一票支持心儀旅模，完成投票即抽平日住宿券。" />
-  <meta property="og:url" content="https://xmax2026.hotelday.com.tw/" />
-  <meta property="og:image" content="https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png" />
-  <meta name="twitter:card" content="summary_large_image" />
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&family=Shippori+Mincho:wght@500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<!-- Toast 通知橫幅 -->
+  <div id="toastBox" class="fixed bottom-6 right-6 z-50 hidden max-w-sm bg-ink text-newsprint border border-newsprint/25 px-5 py-3.5 shadow-2xl flex items-start gap-3">
+    <span class="text-vermilion font-mono font-bold mt-0.5">●</span>
+    <div id="toastMsg" class="text-xs sm:text-sm leading-relaxed"></div>
+  </div>
 
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            newsprint: '#F6F4EF',
-            newsprintDark: '#ECE8DF',
-            ink: '#1A1A1A',
-            muted: '#635F58',
-            rule: '#222222',
-            ruleSoft: '#D4D0C5',
-            vermilion: '#C8321E',
-            vermilionDark: '#A12312',
-            fbBlue: '#1877F2',
-          },
-          fontFamily: {
-            serif: ['"Noto Serif TC"', '"Shippori Mincho"', 'serif'],
-            jp: ['"Shippori Mincho"', '"Noto Serif TC"', 'serif'],
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-            mono: ['"Space Mono"', 'monospace'],
-          }
-        }
-      }
+    const SUPABASE_URL = 'https://pwerssocfjnxmzzfqfmx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_lpWacv3TVm-tJmy92A9sxw_D9RhuGt9';
+    const BANNER_IMAGES = [
+      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png",
+      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png",
+      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png"
+    ];
+
+    const state = {
+      stage: 'STAGE1',
+      page: 'LANDING',
+      sort: 'number',
+      bannerIdx: 0,
+      lightboxId: null,
+      webpBlob: null,
+      user: null,
+      myVote: null,
+      entries: []
     };
-  </script>
 
-  <style>
-    body {
-      background-color: #F6F4EF;
-      color: #1A1A1A;
-      font-family: 'Noto Sans TC', sans-serif;
-      background-image: radial-gradient(rgba(26, 26, 26, 0.032) 1px, transparent 0);
-      background-size: 20px 20px;
-      overflow-x: hidden;
+    let sb = null;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initBanner();
+      const params = new URLSearchParams(location.search);
+      const workParam = params.get('work');
+      const stageParam = params.get('stage');
+
+      if (workParam || stageParam === 'STAGE2') {
+        setState({ stage: 'STAGE2', page: 'ACTION' });
+      } else {
+        renderApp();
+      }
+      initSupabase(workParam);
+    });
+
+    async function initSupabase(workParam) {
+      try {
+        if (!window.supabase) return;
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        sb.auth.onAuthStateChange(async (_ev, session) => {
+          state.user = session?.user || null;
+          await syncVoteState();
+          renderAuthBar();
+          if (state.stage === 'STAGE2') renderGallery();
+          if (state.lightboxId) syncLightbox();
+        });
+
+        const { data: { session } } = await sb.auth.getSession();
+        state.user = session?.user || null;
+
+        await loadPublicEntries();
+        await syncVoteState();
+        renderAuthBar();
+        if (state.stage === 'STAGE2') renderGallery();
+
+        if (workParam) {
+          const code = workParam.replace(/^NO\./i, '').padStart(3, '0');
+          const found = state.entries.find(e => e.no === code);
+          if (found) openLightbox(found.id);
+        }
+      } catch (err) {
+        console.warn('Supabase init warning:', err);
+      }
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F6F4EF; }
-    ::-webkit-scrollbar-thumb { background: #B5AFA3; }
 
-    @keyframes stampPress {
-      0% { opacity: 0; transform: scale(2.1) rotate(-14deg); }
-      65% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+    function setState(patch) {
+      Object.assign(state, patch);
+      renderApp();
+      if (patch.page) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    .animate-stamp { animation: stampPress 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    .gallery-card:hover .gallery-photo { transform: scale(1.03); }
-    .gallery-photo { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+    function renderApp() {
+      const isS1 = state.stage === 'STAGE1';
+      const isLanding = state.page === 'LANDING';
 
-    .banner-snap-container {
-      scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      $('simStage1Btn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${isS1 ? 'border-vermilion bg-vermilion text-white' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
+      $('simStage2Btn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${!isS1 ? 'border-vermilion bg-vermilion text-white' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
+      $('simPageLandingBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
+      $('simPageActionBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${!isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
+
+      $('navStageStatusText').textContent = isS1 ? 'STAGE 01 · 12/01 — 01/04 徵件進行中' : 'STAGE 02 · 01/05 — 01/11 全民投票中';
+      $('heroStageLabel').textContent = isS1 ? 'CURRENT PHASE · 12/01 — 01/04' : 'CURRENT PHASE · 01/05 — 01/11';
+      $('heroPrizeBadge').textContent = isS1 ? '人氣第一名招待平日住宿一晚' : '參與投票抽住宿券一張';
+      $('heroStageDesc').textContent = isS1 ? '第一階段：作品徵件投稿開放中' : '第二階段：線上藝廊全民票選中';
+      $('heroPrimaryCta').textContent = isS1 ? '前往作品投稿 →' : '進入線上藝廊投票 →';
+      $('heroSubNote').textContent = isS1
+        ? '線上藝廊將於 01/05 00:00 準時開展投票 · 投票須透過 Facebook 驗證（每人限投 1 票）'
+        : '徵件已截止 · 登入 Facebook 投票即抽住宿券一張（每人全期限投 1 票）';
+
+      $('pageLandingView').classList.toggle('hidden', !isLanding);
+      $('pageActionView').classList.toggle('hidden', isLanding);
+
+      if (isLanding) {
+        const tag = isS1 ? '12/01–01/04 徵件中' : '01/05–01/11 投票中';
+        const cta = isS1 ? '前往作品投稿 →' : '進入線上藝廊投票 →';
+        $('mastheadRightBox').innerHTML = `
+          <button type="button" onclick="setState({ page: 'ACTION' })"
+            class="border border-rule bg-ink text-newsprint px-4 sm:px-5 py-2.5 sm:py-3 font-serif text-xs sm:text-sm font-bold tracking-wider hover:bg-vermilion transition-colors cursor-pointer inline-flex items-center justify-center gap-2.5 sm:gap-3 whitespace-nowrap">
+            <span class="font-mono text-[11px] text-newsprint/75 whitespace-nowrap">${tag}</span>
+            <span class="whitespace-nowrap">${cta}</span>
+          </button>`;
+      } else {
+        $('mastheadRightBox').innerHTML = `
+          <button type="button" onclick="setState({ page: 'LANDING' })"
+            class="border border-rule bg-white text-ink px-4 py-2.5 font-serif text-xs sm:text-sm font-bold hover:bg-newsprintDark transition-colors cursor-pointer whitespace-nowrap">
+            ← 返回活動說明主頁
+          </button>`;
+        $('actionSubmissionSection').classList.toggle('hidden', !isS1);
+        $('actionVotingSection').classList.toggle('hidden', isS1);
+        if (!isS1) renderGallery();
+      }
     }
-    .banner-snap-container::-webkit-scrollbar { display: none; }
-    .banner-snap-slide { scroll-snap-align: start; scroll-snap-stop: always; }
 
-    input[type="file"] { display: none; }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col selection:bg-vermilion selection:text-white">
+    function initBanner() {
+      $('bannerScrollViewport').innerHTML = BANNER_IMAGES.map((url, i) => `
+        <div class="banner-snap-slide w-full h-full relative flex items-center justify-center bg-newsprintDark">
+          <img src="${url}" alt="活動說明第 ${i + 1} 頁" class="w-full h-full object-cover block select-none" />
+        </div>`).join('');
 
-  <!-- 開發測試模擬列 -->
-  <div class="bg-ink text-newsprint border-b border-rule px-4 py-2">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2 font-mono text-[11px]">
-        <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold">PREVIEW SIMULATOR</span>
-        <span class="hidden md:inline text-newsprint/75">測試階段與頁面狀態：</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="simStage1Btn" type="button" onclick="setState({ stage: 'STAGE1' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          STAGE 01 投稿期 (12/01–01/04)
-        </button>
-        <button id="simStage2Btn" type="button" onclick="setState({ stage: 'STAGE2' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          STAGE 02 投票期 (01/05–01/11)
-        </button>
-        <span class="text-newsprint/30 mx-1">|</span>
-        <button id="simPageLandingBtn" type="button" onclick="setState({ page: 'LANDING' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          活動主頁
-        </button>
-        <button id="simPageActionBtn" type="button" onclick="setState({ page: 'ACTION' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          執行頁面
-        </button>
-      </div>
-    </div>
-  </div>
+      $('bannerPaginationDots').innerHTML = BANNER_IMAGES.map((_, i) => `
+        <button type="button" id="bannerDot-${i}" onclick="goToBanner(${i})"
+          class="w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${i === 0 ? 'bg-white scale-110' : 'border border-white/80 bg-transparent'}"></button>`).join('');
+    }
 
-  <!-- 日系報紙刊頭 (MASTHEAD) -->
-  <header class="border-b-2 border-rule bg-newsprint">
-    <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-5">
-      <div class="flex items-center justify-between gap-2 border-b border-rule pb-2.5 font-mono text-[11px] tracking-widest text-muted whitespace-nowrap">
-        <div class="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
-          <span class="font-jp font-bold text-ink">ホテルデイプラス</span>
-          <span>·</span>
-          <span class="text-vermilion font-bold">SPECIAL EDITION</span>
-        </div>
-        <div class="hidden sm:flex items-center gap-3 whitespace-nowrap">
-          <span>VOL. 2026 WINTER</span>
-          <span>|</span>
-          <span>PHOTOGRAPHY &amp; STYLE CONTEST</span>
-        </div>
-      </div>
+    function handleBannerScroll() {
+      const vp = $('bannerScrollViewport');
+      if (!vp.clientHeight) return;
+      const idx = Math.round(vp.scrollTop / vp.clientHeight);
+      if (idx !== state.bannerIdx && idx >= 0 && idx < BANNER_IMAGES.length) {
+        state.bannerIdx = idx;
+        updateBannerDots();
+      }
+    }
 
-      <div class="py-5 sm:py-6 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-5">
-        <div onclick="setState({ page: 'LANDING' })" class="cursor-pointer group min-w-0" title="點擊返回活動說明主頁">
-          <p class="font-jp text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.28em] text-muted mb-1.5 whitespace-nowrap">
-            ホテルデイプラス 歳末冬日旅拍特集
-          </p>
-          <h1 style="font-size: clamp(1.32rem, 5.4vw, 2.85rem);"
-            class="font-serif font-bold tracking-tight text-ink leading-tight whitespace-nowrap group-hover:text-vermilion transition-colors">
-            風格旅模｜歲末冬日人氣票選
-          </h1>
-        </div>
-        <div id="mastheadRightBox" class="shrink-0"></div>
-      </div>
+    function goToBanner(idx) {
+      state.bannerIdx = idx;
+      const vp = $('bannerScrollViewport');
+      vp.scrollTo({ top: idx * vp.clientHeight, behavior: 'smooth' });
+      updateBannerDots();
+    }
 
-      <div class="border-t border-rule pt-3 flex items-center justify-end text-xs sm:text-sm">
-        <div id="navStageStatusText" class="font-mono text-[11px] text-muted whitespace-nowrap">
-          STAGE 01 · 12/01 — 01/04 徵件進行中
-        </div>
-      </div>
-    </div>
-  </header>
+    function updateBannerDots() {
+      $('bannerSlideCounterTop').textContent = `PAGE 0${state.bannerIdx + 1} / 0${BANNER_IMAGES.length}`;
+      BANNER_IMAGES.forEach((_, i) => {
+        $('bannerDot-' + i).className = `w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${i === state.bannerIdx ? 'bg-white scale-110' : 'border border-white/80 bg-transparent hover:bg-white/40'}`;
+      });
+    }
 
-  <!-- PAGE A：活動說明主頁 (LANDING PAGE) -->
-  <div id="pageLandingView" class="flex-1">
-    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-6">
-      <section aria-label="活動主視覺與說明輪播" class="border-2 border-rule bg-white relative shadow-[6px_6px_0px_#1A1A1A]">
-        <div class="border-b border-rule bg-newsprint px-3 sm:px-4 py-2 flex items-center justify-between gap-2 font-mono text-[11px] whitespace-nowrap">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold shrink-0 whitespace-nowrap">SPECIAL ISSUE</span>
-            <span class="text-ink font-bold tracking-wider truncate">
-              <span class="hidden sm:inline">1200 × 600 · </span>活動主視覺與賽制說明
-            </span>
-          </div>
-          <div class="flex items-center gap-2 text-muted shrink-0 whitespace-nowrap">
-            <span class="hidden md:inline">上下滑動或點擊右側圓點切換</span>
-            <span id="bannerSlideCounterTop" class="font-bold text-ink whitespace-nowrap">PAGE 01 / 03</span>
-          </div>
-        </div>
+    function updateProofCard() {
+      const author = $('inputAuthor').value.trim();
+      const title = $('inputTitle').value.trim();
+      $('conceptCharCount').textContent = `${$('inputConcept').value.length} / 150 字`;
+      $('miniProofTitle').textContent = title || '（作品名稱將顯示於此）';
+      $('miniProofAuthor').textContent = author ? `攝影／${author}` : '攝影／尚未填寫';
+    }
 
-        <div class="relative w-full aspect-[2/1] bg-newsprintDark overflow-hidden">
-          <div id="bannerScrollViewport" onscroll="handleBannerScroll()" class="banner-snap-container w-full h-full overflow-y-scroll"></div>
-          <div id="bannerPaginationDots" class="absolute right-3.5 sm:right-5 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-2.5 bg-ink/35 backdrop-blur-xs px-2 py-2.5 rounded-full"></div>
-        </div>
-      </section>
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return showToast('請選擇有效的圖片檔案！');
 
-      <section class="border-2 border-rule bg-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div class="space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider whitespace-nowrap">CURRENT PHASE · 12/01 — 01/04</span>
-            <span class="hidden sm:inline text-muted">|</span>
-            <span id="heroPrizeBadge" class="bg-vermilion/10 text-vermilion font-serif font-bold px-2 py-0.5 whitespace-nowrap">
-              人氣第一名招待平日住宿一晚
-            </span>
-          </div>
-          <h2 id="heroStageDesc" class="font-serif text-xl sm:text-2xl font-bold text-ink">
-            第一階段：作品徵件投稿開放中
-          </h2>
-          <p id="heroSubNote" class="font-mono text-xs text-muted">
-            線上藝廊將於 01/05 00:00 準時開展投票 · 投票須透過 Facebook 驗證（每人限投 1 票）
-          </p>
-        </div>
+      const origKB = Math.round(file.size / 1024);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1600;
+        let { width: w, height: h } = img;
+        if (w > max || h > max) {
+          w > h ? (h = Math.round(h * max / w), w = max) : (w = Math.round(w * max / h), h = max);
+        }
+        const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob => {
+          if (!blob) return showToast('圖片處理失敗，請更換照片再試。');
+          state.webpBlob = blob;
+          $('photoDropzoneSlot').classList.add('hidden');
+          $('photoProofSlot').classList.remove('hidden');
+          $('miniProofImg').src = URL.createObjectURL(blob);
+          $('miniProofFileMeta').textContent = `WEBP · ${Math.round(blob.size / 1024)}KB (原 ${origKB}KB) · READY`;
+        }, 'image/webp', 0.82);
+      };
+      img.src = URL.createObjectURL(file);
+    }
 
-        <button id="heroPrimaryCta" type="button" onclick="setState({ page: 'ACTION' })"
-          class="shrink-0 py-4 px-8 bg-ink text-newsprint font-serif text-base font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer text-center whitespace-nowrap">
-          前往作品投稿 →
-        </button>
-      </section>
-    </main>
-  </div>
+    async function handleSubmission(e) {
+      e.preventDefault();
+      if (!state.webpBlob) return showToast('請先選擇並上傳一張參賽照片！');
+      if (!sb) return showToast('資料庫連線尚未就緒，請重新整理頁面。');
 
-  <!-- PAGE B：執行頁面 (ACTION PAGE) -->
-  <div id="pageActionView" class="hidden flex-1">
-    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-8">
+      const btn = $('submitEntryBtn');
+      btn.disabled = true;
+      btn.textContent = '照片上傳中...';
 
-      <!-- B-1：STAGE 01 純報名與投稿表單 -->
-      <section id="actionSubmissionSection" class="max-w-3xl mx-auto">
-        <div class="border border-rule bg-white p-6 sm:p-10 shadow-[6px_6px_0px_#1A1A1A]">
-          <div class="border-b-2 border-rule pb-5 mb-7 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div class="font-mono text-xs text-vermilion tracking-widest font-bold">ENTRY APPLICATION // 12/01 — 01/04</div>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">參賽作品報名遞交單</h2>
-            </div>
-            <div class="text-right font-mono text-[11px] text-muted">
-              <div>PRIZE: 人氣第一名平日住宿一晚</div>
-              <div>GALLERY OPENS: 01/05 00:00</div>
-            </div>
-          </div>
+      try {
+        const realName = $('inputAuthor').value.trim();
+        const title = $('inputTitle').value.trim();
+        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
 
-          <form id="submissionForm" onsubmit="handleSubmission(event)" class="space-y-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label class="block font-serif text-sm font-bold mb-1.5">
-                  參賽者真實姓名 <span class="text-vermilion">*</span>
-                </label>
-                <input type="text" id="inputAuthor" required maxlength="30" placeholder="將公開顯示於藝廊作品卡"
-                  oninput="updateProofCard()"
-                  class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-rule transition-colors" />
-              </div>
+        const { error: upErr } = await sb.storage.from('submissions').upload(fileName, state.webpBlob, { contentType: 'image/webp' });
+        if (upErr) throw upErr;
 
-              <div>
-                <label class="block font-serif text-sm font-bold mb-1.5">
-                  聯絡電話 <span class="text-vermilion">*</span>
-                </label>
-                <input type="tel" id="inputPhone" required maxlength="20" placeholder="例如：0912-345-678"
-                  class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
-                <p class="text-[11px] text-muted mt-1">僅安全加密存於資料庫供得獎聯繫，前台絕不公開。</p>
-              </div>
-            </div>
+        const { data: { publicUrl } } = sb.storage.from('submissions').getPublicUrl(fileName);
 
-            <div>
-              <label class="block font-serif text-sm font-bold mb-1.5">
-                電子郵件 (Email) <span class="text-vermilion">*</span>
-              </label>
-              <input type="email" id="inputEmail" required maxlength="100" placeholder="example@email.com"
-                class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:border-rule transition-colors" />
-              <p class="text-[11px] text-muted mt-1">用於寄送投稿完成憑證，並於 <strong class="text-ink">01/05 投票開始時發信提醒您前來分享拉票連結</strong>（不公開顯示）。</p>
-            </div>
+        const { error: insErr } = await sb.from('entries').insert([{
+          title,
+          author_display: realName,
+          real_name: realName,
+          story: $('inputConcept').value.trim(),
+          image_url: publicUrl,
+          phone: $('inputPhone').value.trim(),
+          email: $('inputEmail').value.trim(),
+          status: 'pending',
+          votes_count: 0
+        }]);
+        if (insErr) throw insErr;
 
-            <div>
-              <label class="block font-serif text-sm font-bold mb-1.5">
-                作品名稱 <span class="text-vermilion">*</span>
-              </label>
-              <input type="text" id="inputTitle" required maxlength="28" placeholder="為您的冬日旅拍作品命名（限 28 字內）"
-                oninput="updateProofCard()"
-                class="w-full bg-newsprint border border-rule/50 px-3.5 py-2.5 font-serif text-base focus:outline-none focus:border-rule transition-colors" />
-            </div>
+        $('receiptWorkTitle').textContent = title;
+        toggleModal('receiptModal', true);
+        $('submissionForm').reset();
+        state.webpBlob = null;
+        $('photoProofSlot').classList.add('hidden');
+        $('photoDropzoneSlot').classList.remove('hidden');
+        updateProofCard();
+      } catch (err) {
+        console.error(err);
+        showToast('遞交失敗，請檢查網路或檔案大小（建議 2MB 內）後再試。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '確認遞交投稿 →';
+      }
+    }
 
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="font-serif text-sm font-bold">
-                  創作理念 <span class="text-vermilion">*</span>
-                </label>
-                <span id="conceptCharCount" class="font-mono text-[11px] text-muted">0 / 150 字</span>
-              </div>
-              <textarea id="inputConcept" rows="3" required maxlength="150"
-                oninput="updateProofCard()"
-                placeholder="簡述拍攝地點、冬日穿搭靈感或畫面背後的故事（限 150 字內）..."
-                class="w-full bg-newsprint border border-rule/50 p-3.5 text-sm leading-relaxed focus:outline-none focus:border-rule transition-colors resize-none"></textarea>
-            </div>
+    async function loadPublicEntries() {
+      if (!sb) return;
+      const { data, error } = await sb
+        .from('public_entries')
+        .select('id, work_code, title, real_name, author_display, story, image_url, votes_count')
+        .order('id', { ascending: true });
 
-            <div>
-              <label class="block font-serif text-sm font-bold mb-1.5">
-                上傳參賽照片 <span class="text-vermilion">*</span>
-                <span class="font-sans font-normal text-xs text-muted ml-1">(自動壓縮為 WebP 規格，兼顧畫質與載入速度)</span>
-              </label>
+      if (!error && data) {
+        state.entries = data.map(r => ({
+          id: r.id,
+          no: r.work_code || String(r.id).padStart(3, '0'),
+          title: r.title,
+          author: r.real_name || r.author_display || '風格旅模',
+          concept: r.story,
+          image: r.image_url,
+          votes: r.votes_count || 0
+        }));
+      }
+    }
 
-              <input type="file" id="inputPhoto" accept="image/*" onchange="handlePhotoUpload(event)" />
+    async function syncVoteState() {
+      if (!sb || !state.user) {
+        state.myVote = null;
+        return;
+      }
+      const { data } = await sb.from('votes').select('entry_id').eq('user_id', state.user.id).maybeSingle();
+      if (data) {
+        const entry = state.entries.find(e => e.id === data.entry_id);
+        state.myVote = { entryId: data.entry_id, workNo: entry ? entry.no : String(data.entry_id).padStart(3, '0') };
+      } else {
+        state.myVote = null;
+      }
+    }
 
-              <label id="photoDropzoneSlot" for="inputPhoto"
-                class="block border border-dashed border-rule bg-newsprint hover:bg-newsprintDark/70 transition-colors p-6 text-center cursor-pointer">
-                <span class="font-mono text-xs font-bold tracking-wider text-ink">[ + 點擊選擇照片檔案 (JPG / PNG / WebP) ]</span>
-              </label>
+    function renderAuthBar() {
+      const dot = $('fbDot'), label = $('fbStatusLabel'), btn = $('fbLoginBtn');
+      if (!state.user) {
+        dot.className = 'w-2 h-2 rounded-full bg-muted shrink-0';
+        label.textContent = '未登入（FB 驗證後可投 1 票）';
+        btn.innerHTML = `<span class="font-mono">f</span><span>登入驗證</span>`;
+        btn.className = 'bg-fbBlue text-white font-bold text-xs px-3 py-1 hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap';
+        return;
+      }
+      const name = esc(state.user.user_metadata?.full_name || state.user.user_metadata?.name || 'Facebook 會員');
+      dot.className = 'w-2 h-2 rounded-full bg-fbBlue shrink-0';
+      label.innerHTML = state.myVote
+        ? `<strong class="text-ink">${name}</strong> <span class="text-vermilion font-bold">（已投 NO.${state.myVote.workNo} · 具抽獎資格）</span>`
+        : `<strong class="text-ink">${name}</strong> <span class="text-muted">（已驗證 · 尚餘 1 票）</span>`;
+      btn.innerHTML = `<span>登出帳號</span>`;
+      btn.className = 'border border-rule/40 bg-newsprint text-ink font-mono text-[11px] px-2.5 py-1 hover:bg-newsprintDark cursor-pointer shrink-0 whitespace-nowrap';
+    }
 
-              <div id="photoProofSlot" class="hidden border border-rule bg-newsprint p-3.5 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex flex-col sm:flex-row items-center gap-4 min-w-0 w-full">
-                  <div class="w-44 aspect-[4/3] shrink-0 border border-rule bg-white relative flex items-center justify-center overflow-hidden">
-                    <img id="miniProofImg" src="" alt="相片縮圖預覽" class="w-full h-full object-cover" />
+    function setSort(mode) {
+      state.sort = mode;
+      $('sortNumberBtn').className = `px-3 py-1.5 cursor-pointer whitespace-nowrap ${mode === 'number' ? 'bg-ink text-newsprint' : 'bg-newsprint text-ink hover:bg-newsprintDark'}`;
+      $('sortVotesBtn').className = `px-3 py-1.5 cursor-pointer whitespace-nowrap ${mode === 'votes' ? 'bg-ink text-newsprint' : 'bg-newsprint text-ink hover:bg-newsprintDark'}`;
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const q = $('galleryFilterInput').value.trim().toLowerCase();
+      let list = state.entries.filter(e =>
+        !q || e.no.toLowerCase().includes(q) || e.title.toLowerCase().includes(q) || e.author.toLowerCase().includes(q)
+      );
+      list.sort((a, b) => state.sort === 'votes' ? b.votes - a.votes : a.id - b.id);
+
+      $('galleryCountBadge').textContent = `${String(list.length).padStart(2, '0')} WORKS`;
+      $('alignedGalleryGrid').innerHTML = list.length === 0
+        ? `<div class="col-span-full border border-rule bg-white p-12 text-center font-serif text-muted">${q ? `找不到符合「${esc(q)}」的作品` : '目前尚無已審核上架的公開作品'}</div>`
+        : list.map(item => {
+            const voted = state.myVote?.entryId === item.id;
+            return `
+              <article class="gallery-card bg-white border border-rule flex flex-col justify-between hover:shadow-[5px_5px_0px_#1A1A1A] transition-shadow">
+                <div>
+                  <div class="px-4 py-2.5 border-b border-rule flex items-center justify-between font-mono text-xs bg-newsprint/60">
+                    <span class="font-bold text-ink">NO. ${esc(item.no)}</span>
+                    <span class="font-bold ${voted ? 'text-vermilion' : 'text-ink'}">${String(item.votes).padStart(3, '0')} VOTES</span>
                   </div>
-                  <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
-                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-[10px]">
-                      <span class="px-1.5 py-0.5 bg-ink text-newsprint">ENTRY PROOF CARD</span>
-                      <span id="miniProofFileMeta" class="text-vermilion font-bold">WEBP · READY</span>
-                    </div>
-                    <div id="miniProofTitle" class="font-serif font-bold text-sm text-ink truncate">（作品名稱將顯示於此）</div>
-                    <div id="miniProofAuthor" class="font-serif text-xs text-muted">攝影／尚未填寫</div>
+                  <div onclick="openLightbox(${item.id})" class="aspect-[4/3] w-full bg-newsprintDark border-b border-rule overflow-hidden relative cursor-pointer">
+                    <img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" class="gallery-photo w-full h-full object-cover block" />
+                    ${voted ? '<div class="absolute top-3 right-3 border-2 border-vermilion bg-newsprint/95 text-vermilion font-serif font-bold text-xs px-2.5 py-0.5 transform -rotate-6">已投此作</div>' : ''}
+                  </div>
+                  <div onclick="openLightbox(${item.id})" class="p-4 cursor-pointer space-y-1">
+                    <h3 class="font-serif text-lg font-bold text-ink line-clamp-1 group-hover:text-vermilion transition-colors">${esc(item.title)}</h3>
+                    <p class="font-serif text-xs text-muted">攝影／${esc(item.author)}</p>
                   </div>
                 </div>
-                <label for="inputPhoto"
-                  class="shrink-0 border border-rule bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-newsprint transition-colors cursor-pointer whitespace-nowrap">
-                  更換照片
-                </label>
-              </div>
-            </div>
+                <div class="px-4 py-3 border-t border-ruleSoft bg-newsprint/40 flex items-center justify-between gap-2 whitespace-nowrap">
+                  <button type="button" onclick="openLightbox(${item.id})" class="font-serif text-xs font-bold text-vermilion hover:underline cursor-pointer whitespace-nowrap">閱讀理念與投票 →</button>
+                  <button type="button" onclick="copyShareLink(${item.id})" class="font-serif text-xs font-bold text-ink hover:bg-ink hover:text-newsprint border border-rule bg-white px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap">幫他拉票</button>
+                </div>
+              </article>`;
+          }).join('');
+    }
 
-            <div class="pt-5 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <label class="flex items-start gap-2.5 text-xs text-muted cursor-pointer leading-relaxed">
-                <input type="checkbox" required class="mt-0.5 accent-vermilion shrink-0" />
-                <span>我確認此照片為本人原創拍攝，且已閱讀並同意活動辦法與個資蒐集使用聲明（審核通過後將於 01/05 公開展示票選）。</span>
-              </label>
-              <button type="submit" id="submitEntryBtn"
-                class="shrink-0 bg-ink text-newsprint px-8 py-3.5 font-serif text-sm font-bold tracking-widest hover:bg-vermilion transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50">
-                確認遞交投稿 →
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
+    function openLightbox(id) {
+      const item = state.entries.find(e => e.id === id);
+      if (!item) return;
+      state.lightboxId = id;
+      $('lbImage').src = item.image;
+      $('lbWorkNo').textContent = `ENTRY NO. ${item.no}`;
+      $('lbWorkTitle').textContent = item.title;
+      $('lbWorkAuthor').textContent = `攝影者／${item.author}`;
+      $('lbWorkConcept').textContent = item.concept;
+      $('lbShareCode').textContent = item.no;
+      syncLightbox();
+      toggleModal('workLightboxModal', true);
+    }
 
-      <!-- B-2：STAGE 02 純線上藝廊與 Facebook 投票 -->
-      <section id="actionVotingSection" class="hidden space-y-7">
-        <div class="border border-rule bg-newsprintDark/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2.5">
-            <span class="border border-vermilion text-vermilion font-mono text-[10px] font-bold px-2 py-0.5">SUBMISSION CLOSED</span>
-            <span class="font-serif font-bold text-ink">徵件已於 01/04 截止 · 票選期間每人限投 1 票，完成投票即抽住宿券一張！</span>
-          </div>
-          <span class="font-mono text-[11px] text-muted">VOTING ENDS: 01/11 23:59</span>
-        </div>
+    function closeLightbox() {
+      toggleModal('workLightboxModal', false);
+      state.lightboxId = null;
+    }
 
-        <div class="border-y-2 border-rule py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="font-serif text-lg font-bold">參賽作品圖錄</span>
-            <span id="galleryCountBadge" class="font-mono text-xs bg-ink text-newsprint px-2 py-0.5">00 WORKS</span>
+    function syncLightbox() {
+      const item = state.entries.find(e => e.id === state.lightboxId);
+      if (!item) return;
+      $('lbVoteCount').textContent = `${item.votes} VOTES`;
 
-            <input type="text" id="galleryFilterInput" oninput="renderGallery()"
-              placeholder="搜尋編號 (如 001)、作品名或作者..."
-              class="bg-white border border-rule/60 px-3 py-1.5 text-xs focus:outline-none focus:border-rule w-52 sm:w-60" />
+      const btn = $('lbVoteActionBtn'), note = $('lbVoteFootnote'), stamp = $('lbStampBadge');
+      const uName = state.user?.user_metadata?.full_name || state.user?.user_metadata?.name || 'Facebook 會員';
 
-            <div class="flex items-center border border-rule font-mono text-xs whitespace-nowrap">
-              <button id="sortNumberBtn" type="button" onclick="setSort('number')" class="px-3 py-1.5 bg-ink text-newsprint cursor-pointer whitespace-nowrap">編號順</button>
-              <button id="sortVotesBtn" type="button" onclick="setSort('votes')" class="px-3 py-1.5 bg-newsprint text-ink hover:bg-newsprintDark cursor-pointer whitespace-nowrap">人氣票數</button>
-            </div>
-          </div>
+      if (state.myVote?.entryId === item.id) {
+        stamp.classList.remove('hidden');
+        btn.disabled = true;
+        btn.className = 'w-full py-3.5 px-5 bg-ink text-newsprint font-serif font-bold tracking-widest text-sm opacity-75 cursor-not-allowed';
+        btn.textContent = '✓ 已投給此作品（抽獎資格已登錄）';
+        note.textContent = `驗證帳號：${uName} · 每人全期僅限投一票`;
+      } else if (state.myVote) {
+        stamp.classList.add('hidden');
+        btn.disabled = true;
+        btn.className = 'w-full py-3.5 px-5 bg-muted text-white font-serif font-bold tracking-widest text-sm cursor-not-allowed';
+        btn.textContent = `您已使用唯一投票權（已投給 NO.${state.myVote.workNo}）`;
+        note.textContent = `驗證帳號：${uName} · 每人全期僅限投一票`;
+      } else {
+        stamp.classList.add('hidden');
+        btn.disabled = false;
+        btn.className = 'w-full py-3.5 px-5 bg-vermilion text-white font-serif font-bold tracking-widest text-sm hover:bg-vermilionDark transition-colors cursor-pointer';
+        btn.textContent = state.user ? '蓋章投下唯一一票（完成抽獎登記）' : 'Facebook 登入驗證並投票';
+        note.textContent = state.user ? `目前登入：${uName} · 送出後無法更改` : '需先完成 Facebook 帳號登入驗證 · 投票即抽住宿券一張';
+      }
+    }
 
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-2.5 bg-white border border-rule px-3.5 py-1.5">
-              <span id="fbDot" class="w-2 h-2 rounded-full bg-muted shrink-0"></span>
-              <span id="fbStatusLabel" class="text-xs text-muted">未登入（FB 驗證後可投 1 票）</span>
-              <button id="fbLoginBtn" type="button" onclick="toggleFbAuth()"
-                class="bg-fbBlue text-white font-bold text-xs px-3 py-1 hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap">
-                <span class="font-mono">f</span>
-                <span>登入驗證</span>
-              </button>
-            </div>
-          </div>
-        </div>
+    async function toggleFbAuth() {
+      if (!sb) return showToast('驗證模組載入中，請稍候再試。');
+      if (state.user) {
+        await sb.auth.signOut();
+        state.user = null;
+        state.myVote = null;
+        renderAuthBar();
+        renderGallery();
+        showToast('已登出 Facebook 帳號');
+      } else {
+        startFbLogin();
+      }
+    }
 
-        <div id="alignedGalleryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </section>
-    </main>
-  </div>
+    async function startFbLogin() {
+      if (!sb) return showToast('驗證模組載入中，請稍候再試。');
+      const code = state.entries.find(e => e.id === state.lightboxId)?.no;
+      const redirectTo = code ? `https://xmax2026.hotelday.com.tw/?work=${encodeURIComponent(code)}` : 'https://xmax2026.hotelday.com.tw/?stage=STAGE2';
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'facebook', options: { redirectTo } });
+      if (error) showToast('Facebook 登入啟動失敗，請稍後再試。');
+    }
 
-  <!-- 頁尾 -->
-  <footer class="border-t-2 border-rule mt-16 bg-newsprintDark/50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-      <div class="flex items-center gap-3">
-        <span class="font-jp font-bold text-ink tracking-widest">ホテルデイプラス</span>
-        <span>|</span>
-        <span class="font-serif">風格旅模｜歲末冬日人氣票選</span>
-      </div>
-      <div class="font-mono text-[11px]">&copy; 2026 HOTEL DAY+ ALL RIGHTS RESERVED.</div>
-    </div>
-  </footer>
+    async function castSingleVote() {
+      if (!state.user) return startFbLogin();
+      if (state.myVote) return showToast(`您已經投過票囉（NO.${state.myVote.workNo}），每人全期僅限投一次！`);
 
-  <!-- 彈窗 1：投稿完成收件憑證 -->
-  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-ink/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-newsprint border-2 border-rule max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl">
-      <div class="border-b border-rule pb-3 flex items-center justify-between">
-        <span class="font-mono text-xs text-vermilion font-bold">SUBMISSION RECEIPT</span>
-        <span class="font-jp text-xs text-muted">ホテルデイプラス</span>
-      </div>
-      <div class="space-y-2">
-        <h3 class="font-serif text-2xl font
+      const item = state.entries.find(e => e.id === state.lightboxId);
+      if (!item || !sb) return;
+
+      const btn = $('lbVoteActionBtn');
+      btn.disabled = true;
+      btn.textContent = '投票送出中...';
+
+      const { error } = await sb.from('votes').insert([{ user_id: state.user.id, entry_id: item.id }]);
+      if (error) {
+        showToast(error.code === '23505' ? '您已經投過票囉，每人全期僅限投一票！' : '投票未成功，請稍後再試。');
+      } else {
+        showToast(`投票完成！已為 NO.${item.no}《${item.title}》計入一票，並登錄您的住宿券抽獎資格。`);
+      }
+
+      await loadPublicEntries();
+      await syncVoteState();
+      renderAuthBar();
+      syncLightbox();
+      renderGallery();
+    }
+
+    async function copyShareLink(id) {
+      const item = state.entries.find(e => e.id === id);
+      if (!item) return;
+      const url = `https://xmax2026.hotelday.com.tw/?work=${encodeURIComponent(item.no)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const el = Object.assign(document.createElement('input'), { value: url });
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        el.remove();
+      }
+      showToast(`已複製 NO.${item.no}《${item.title}》的專屬網址！快分享給親友幫他拉票吧。`);
+    }
+
+    function toggleModal(id, show) {
+      $(id).classList.toggle('hidden', !show);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      $('toastMsg').textContent = msg;
+      $('toastBox').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toastBox').classList.add('hidden'), 3800);
+    }
+  </script>
+</body>
+</html>
