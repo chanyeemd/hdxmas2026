@@ -11,7 +11,7 @@
   <meta property="og:title" content="風格旅模｜歲末冬日人氣票選" />
   <meta property="og:description" content="捕捉冬日旅途中的風格瞬間，投下關鍵一票支持心儀旅模，完成投票即抽平日住宿券。" />
   <meta property="og:url" content="https://xmax2026.hotelday.com.tw/" />
-  <meta property="og:image" content="https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/chanyeemd/hdxmas2026/main/images/banner1.webp" />
   <meta name="twitter:card" content="summary_large_image" />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -92,7 +92,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="simStage1Btn" type="button" onclick="setState({ stage: 'STAGE1' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          STAGE 01 投稿期 (12/01–01/04)
+          STAGE 01 投稿期 (12/22–01/04)
         </button>
         <button id="simStage2Btn" type="button" onclick="setState({ stage: 'STAGE2' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
           STAGE 02 投票期 (01/05–01/11)
@@ -144,7 +144,7 @@
 
       <div class="border-t border-rule pt-3 flex items-center justify-end text-xs sm:text-sm">
         <div id="navStageStatusText" class="font-mono text-[11px] text-muted whitespace-nowrap">
-          STAGE 01 · 12/01 — 01/04 徵件進行中
+          STAGE 01 · 12/22 — 01/04 徵件進行中
         </div>
       </div>
     </div>
@@ -176,7 +176,7 @@
       <section class="border-2 border-rule bg-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider whitespace-nowrap">CURRENT PHASE · 12/01 — 01/04</span>
+            <span id="heroStageLabel" class="text-vermilion font-bold tracking-wider whitespace-nowrap">CURRENT PHASE · 12/22 — 01/04</span>
             <span class="hidden sm:inline text-muted">|</span>
             <span id="heroPrizeBadge" class="bg-vermilion/10 text-vermilion font-serif font-bold px-2 py-0.5 whitespace-nowrap">
               人氣第一名招待平日住宿一晚
@@ -207,7 +207,7 @@
         <div class="border border-rule bg-white p-6 sm:p-10 shadow-[6px_6px_0px_#1A1A1A]">
           <div class="border-b-2 border-rule pb-5 mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div class="font-mono text-xs text-vermilion tracking-widest font-bold">ENTRY APPLICATION // 12/01 — 01/04</div>
+              <div class="font-mono text-xs text-vermilion tracking-widest font-bold">ENTRY APPLICATION // 12/22 — 01/04</div>
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">參賽作品報名遞交單</h2>
             </div>
             <div class="text-right font-mono text-[11px] text-muted">
@@ -606,9 +606,9 @@
     const SUPABASE_URL = 'https://pwerssocfjnxmzzfqfmx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_lpWacv3TVm-tJmy92A9sxw_D9RhuGt9';
     const BANNER_IMAGES = [
-      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png",
-      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png",
-      "https://hotelday.com.tw/wp-content/uploads/2026/11/New-Project-2.png"
+      "https://raw.githubusercontent.com/chanyeemd/hdxmas2026/main/images/banner1.webp",
+      "https://raw.githubusercontent.com/chanyeemd/hdxmas2026/main/images/banner2.webp",
+      "https://raw.githubusercontent.com/chanyeemd/hdxmas2026/main/images/banner3.webp"
     ];
 
     const state = {
@@ -728,8 +728,8 @@
       $('simPageLandingBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
       $('simPageActionBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${!isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
 
-      $('navStageStatusText').textContent = isS1 ? 'STAGE 01 · 12/01 — 01/04 徵件進行中' : 'STAGE 02 · 01/05 — 01/11 全民投票中';
-      $('heroStageLabel').textContent = isS1 ? 'CURRENT PHASE · 12/01 — 01/04' : 'CURRENT PHASE · 01/05 — 01/11';
+      $('navStageStatusText').textContent = isS1 ? 'STAGE 01 · 12/22 — 01/04 徵件進行中' : 'STAGE 02 · 01/05 — 01/11 全民投票中';
+      $('heroStageLabel').textContent = isS1 ? 'CURRENT PHASE · 12/22 — 01/04' : 'CURRENT PHASE · 01/05 — 01/11';
       $('heroPrizeBadge').textContent = isS1 ? '人氣第一名招待平日住宿一晚' : '參與投票抽住宿券一張';
       $('heroStageDesc').textContent = isS1 ? '第一階段：作品徵件投稿開放中' : '第二階段：線上藝廊全民票選中';
       $('heroPrimaryCta').textContent = isS1 ? '前往作品投稿 →' : '進入線上藝廊投票 →';
@@ -741,7 +741,7 @@
       $('pageActionView').classList.toggle('hidden', isLanding);
 
       if (isLanding) {
-        const tag = isS1 ? '12/01–01/04 徵件中' : '01/05–01/11 投票中';
+        const tag = isS1 ? '12/22–01/04 徵件中' : '01/05–01/11 投票中';
         const cta = isS1 ? '前往作品投稿 →' : '進入線上藝廊投票 →';
         $('mastheadRightBox').innerHTML = `
           <button type="button" onclick="setState({ page: 'ACTION' })"
