@@ -83,36 +83,6 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-vermilion selection:text-white">
 
-  <!-- 開發測試模擬列（正式上線宣傳前可直接刪除本區塊） -->
-  <div id="previewSimulatorBar" class="bg-ink text-newsprint border-b border-rule px-4 py-2">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2 font-mono text-[11px]">
-        <span class="px-1.5 py-0.5 bg-vermilion text-white font-bold">PREVIEW SIMULATOR</span>
-        <span class="hidden md:inline text-newsprint/75">測試階段與頁面狀態：</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="simStage1Btn" type="button" onclick="setState({ stage: 'STAGE1' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          STAGE 01 投稿期 (12/22–01/04)
-        </button>
-        <button id="simStage2Btn" type="button" onclick="setState({ stage: 'STAGE2' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          STAGE 02 投票期 (01/05–01/11)
-        </button>
-        <span class="text-newsprint/30 mx-1">|</span>
-        <button id="simPageLandingBtn" type="button" onclick="setState({ page: 'LANDING' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          活動主頁
-        </button>
-        <button id="simPageActionBtn" type="button" onclick="setState({ page: 'ACTION' })" class="px-2.5 py-1 font-mono text-[11px] border cursor-pointer">
-          執行頁面
-        </button>
-        <span class="text-newsprint/30 mx-1">|</span>
-        <button type="button" onclick="openCuratorModal()"
-          class="px-2.5 py-1 font-mono text-[11px] border border-amber-400/60 text-amber-300 hover:bg-amber-400 hover:text-ink transition-colors cursor-pointer">
-          開啟後台 (?curator=hoteldaychairman)
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- 日系報紙刊頭 (MASTHEAD) -->
   <header class="border-b-2 border-rule bg-newsprint">
     <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-5">
@@ -722,11 +692,6 @@
     function renderApp() {
       const isS1 = state.stage === 'STAGE1';
       const isLanding = state.page === 'LANDING';
-
-      $('simStage1Btn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${isS1 ? 'border-vermilion bg-vermilion text-white' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
-      $('simStage2Btn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${!isS1 ? 'border-vermilion bg-vermilion text-white' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
-      $('simPageLandingBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
-      $('simPageActionBtn').className = `px-2.5 py-1 font-mono text-[11px] border cursor-pointer ${!isLanding ? 'border-newsprint bg-newsprint text-ink font-bold' : 'border-newsprint/30 text-newsprint/75 hover:text-white'}`;
 
       $('navStageStatusText').textContent = isS1 ? 'STAGE 01 · 12/22 — 01/04 徵件進行中' : 'STAGE 02 · 01/05 — 01/11 全民投票中';
       $('heroStageLabel').textContent = isS1 ? 'CURRENT PHASE · 12/22 — 01/04' : 'CURRENT PHASE · 01/05 — 01/11';
